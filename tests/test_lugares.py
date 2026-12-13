@@ -1,0 +1,54 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from lugares import Geocodificador
+
+
+def fila(cp, nombre, lat, lon):
+    return ["ES", cp, nombre, "", "", "", "", nombre, "", str(lat), str(lon), ""]
+
+
+GEO = Geocodificador([
+    fila("28001", "Madrid", 40.4, -3.7),
+    fila("29001", "Málaga", 36.7, -4.4),
+    fila("29400", "Ronda", 36.74, -5.17),
+    fila("11001", "Cádiz", 36.5, -6.3),
+    fila("46199", "Cortes de Pallás", 39.24, -0.94),
+    fila("31530", "Cortes", 41.92, -1.42),
+])
+MADRID = ("28001", "Madrid")
+NADA = ("", "")
+
+
+class Situar(unittest.TestCase):
+    def situar(self, titulo, nuts="ES300", organo=MADRID):
+        return GEO.situar(titulo, nuts, NADA, organo)
+
+    def test_el_titulo_manda_sobre_la_sede_en_madrid(self):
+        lat, lon, precision = self.situar("Redacción del proyecto de un centro cívico en Ronda")
+        self.assertEqual((lat, lon), (36.74, -5.17))
+        self.assertIn("título", precision)
+
+    def test_municipio_antes_del_parentesis_de_provincia(self):
+        self.assertEqual(self.situar("Polideportivo de Ronda (Málaga)", "ES617")[:2], (36.74, -5.17))
+
+    def test_provincia_sin_municipio(self):
+        precision = self.situar("Estudio de viabilidad en la provincia de Cádiz")[2]
+        self.assertEqual(precision, "provincia, según el título")
+
+    def test_no_recorta_nombres_compuestos(self):
+        punto = self.situar("Mejora del camino en Cortes de Pallás", "ES523")
+        self.assertEqual(punto[:2], (39.24, -0.94))
+
+    def test_una_calle_no_es_un_municipio(self):
+        punto = self.situar("Reforma del local de la calle de Ronda")
+        self.assertEqual(punto[2], "sede del organismo")
+
+    def test_sin_lugar_en_el_titulo_queda_la_sede(self):
+        self.assertEqual(self.situar("Redacción de estudios de viabilidad")[2], "sede del organismo")
+
+
+if __name__ == "__main__":
+    unittest.main()

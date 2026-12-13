@@ -1,0 +1,222 @@
+"""Situar una licitación en el mapa a partir de su título y sus direcciones."""
+import re
+import unicodedata
+from collections import defaultdict
+
+PROVINCIA_NUTS = {
+    "ES111": "15", "ES112": "27", "ES113": "32", "ES114": "36", "ES120": "33",
+    "ES130": "39", "ES211": "01", "ES212": "20", "ES213": "48", "ES220": "31",
+    "ES230": "26", "ES241": "22", "ES242": "44", "ES243": "50", "ES300": "28",
+    "ES411": "05", "ES412": "09", "ES413": "24", "ES414": "34", "ES415": "37",
+    "ES416": "40", "ES417": "42", "ES418": "47", "ES419": "49", "ES421": "02",
+    "ES422": "13", "ES423": "16", "ES424": "19", "ES425": "45", "ES431": "06",
+    "ES432": "10", "ES511": "08", "ES512": "17", "ES513": "25", "ES514": "43",
+    "ES521": "03", "ES522": "12", "ES523": "46", "ES531": "07", "ES532": "07",
+    "ES533": "07", "ES611": "04", "ES612": "11", "ES613": "14", "ES614": "18",
+    "ES615": "21", "ES616": "23", "ES617": "29", "ES618": "41", "ES620": "30",
+    "ES630": "51", "ES640": "52", "ES703": "38", "ES704": "35", "ES705": "35",
+    "ES706": "38", "ES707": "38", "ES708": "35", "ES709": "38",
+}
+# Las provincias con varias islas necesitan un centro por isla
+ISLAS = {
+    "ES531": (38.98, 1.43), "ES532": (39.62, 2.99), "ES533": (39.97, 4.08),
+    "ES703": (27.74, -18.02), "ES704": (28.40, -14.00), "ES705": (27.96, -15.59),
+    "ES706": (28.12, -17.23), "ES707": (28.68, -17.86), "ES708": (29.04, -13.63),
+    "ES709": (28.29, -16.56),
+}
+NOMBRES_PROVINCIA = {
+    "01": "alava|araba", "02": "albacete", "03": "alicante|alacant", "04": "almeria",
+    "05": "avila", "06": "badajoz", "07": "baleares|islas baleares|illes balears",
+    "08": "barcelona", "09": "burgos", "10": "caceres", "11": "cadiz",
+    "12": "castellon|castello", "13": "ciudad real", "14": "cordoba",
+    "15": "a coruna|la coruna", "16": "cuenca", "17": "girona|gerona", "18": "granada",
+    "19": "guadalajara", "20": "guipuzcoa|gipuzkoa", "21": "huelva", "22": "huesca",
+    "23": "jaen", "24": "leon", "25": "lleida|lerida", "26": "la rioja", "27": "lugo",
+    "28": "madrid", "29": "malaga", "30": "murcia", "31": "navarra|nafarroa",
+    "32": "ourense|orense", "33": "asturias", "34": "palencia", "35": "las palmas",
+    "36": "pontevedra", "37": "salamanca", "38": "santa cruz de tenerife",
+    "39": "cantabria", "40": "segovia", "41": "sevilla", "42": "soria",
+    "43": "tarragona", "44": "teruel", "45": "toledo", "46": "valencia",
+    "47": "valladolid", "48": "vizcaya|bizkaia", "49": "zamora", "50": "zaragoza",
+    "51": "ceuta", "52": "melilla",
+}
+PROVINCIAS = {n: codigo for codigo, nombres in NOMBRES_PROVINCIA.items()
+              for n in nombres.split("|")}
+
+# Palabras tras las cuales lo que sigue es claramente un lugar
+MARCAS_MUNICIPIO = re.compile(
+    r"\b(?:municipio|t[eé]rmino municipal|localidad|ciudad|villa|concello|ayuntamiento|"
+    r"puerto|aeropuerto) de(?:l)? ", re.IGNORECASE)
+MARCA_PROVINCIA = re.compile(r"\bprovincia de ", re.IGNORECASE)
+MARCA_EN = re.compile(r"\ben ", re.IGNORECASE)
+MARCA_DE = re.compile(r"\b(?:de|del) ", re.IGNORECASE)
+PARENTESIS = re.compile(r"\(([^()]{3,40})\)")
+PALABRA = re.compile(r"[^\W\d_]+(?:['’·][^\W\d_]+)*")
+# Si aparecen justo antes, el nombre es una calle o un edificio, no un municipio
+NO_ES_LUGAR = {"calle", "avenida", "avda", "av", "plaza", "paseo", "camino", "ronda",
+               "colegio", "ceip", "cp", "ies", "virgen", "san", "santa"}
+# Municipios cuyo nombre es una palabra corriente en los títulos
+AMBIGUOS = {"obra", "obras", "centro", "real", "materia", "parte", "total", "fase",
+            "zona", "base", "salud", "campo", "puerta", "torre", "villa", "mayor"}
+
+
+def normalizar(nombre):
+    nombre = unicodedata.normalize("NFKD", nombre or "")
+    nombre = "".join(c for c in nombre if not unicodedata.combining(c)).lower().strip()
+    if "," in nombre:  # "Coruña, A" -> "A Coruña"
+        base, articulo = nombre.split(",", 1)
+        nombre = f"{articulo.strip()} {base.strip()}"
+    return " ".join(nombre.replace("-", " ").split())
+
+
+CONECTORES = {"de", "del", "la", "las", "los", "el", "y"}
+# "Diputación de Badajoz" no dice dónde está la obra
+NO_ES_LUGAR |= {"diputacion", "provincial", "universidad", "plan", "comunidad"}
+
+
+def candidatos(resto):
+    """Posibles topónimos al principio de `resto`, del más largo al más corto."""
+    if not resto[:1].isupper():
+        return []
+    palabras, fin = [], 0
+    for m in PALABRA.finditer(resto):
+        if m.start() > fin + 1 or len(palabras) == 6:  # puntuación: se acabó el nombre
+            break
+        palabras.append(m.group())
+        fin = m.end()
+    return [normalizar(" ".join(palabras[:n])) for n in range(len(palabras), 0, -1)
+            if palabras[n - 1].lower() not in CONECTORES
+            and (n == len(palabras) or palabras[n].lower() not in ("de", "del"))]
+
+
+def finales(antes):
+    """Posibles topónimos justo antes de un paréntesis, del más largo al más corto."""
+    palabras = list(PALABRA.finditer(antes))[-5:]
+    if not palabras or antes[palabras[-1].end():].strip():
+        return []
+    return [normalizar(antes[m.start():]) for m in palabras if m.group()[:1].isupper()]
+
+
+def centro(puntos):
+    return (sum(p[0] for p in puntos) / len(puntos),
+            sum(p[1] for p in puntos) / len(puntos))
+
+
+class Geocodificador:
+    def __init__(self, filas):
+        cp, lugar, municipio = defaultdict(list), defaultdict(list), defaultdict(list)
+        provincia = defaultdict(list)
+        for f in filas:
+            codigo, punto, prov = f[1], (float(f[9]), float(f[10])), f[1][:2]
+            cp[codigo].append(punto)
+            provincia[prov].append(punto)
+            for nombre in {f[2], f[7]}:  # localidad y municipio
+                for variante in nombre.split("/"):
+                    if variante:
+                        lugar[(prov, normalizar(variante))].append(punto)
+            for variante in f[7].split("/"):
+                if variante:
+                    municipio[(normalizar(variante), prov)].append(punto)
+        self.cp = {k: centro(v) for k, v in cp.items()}
+        self.lugar = {k: centro(v) for k, v in lugar.items()}
+        self.provincia = {k: centro(v) for k, v in provincia.items()}
+        self.municipios = defaultdict(dict)
+        for (nombre, prov), puntos in municipio.items():
+            self.municipios[nombre][prov] = centro(puntos)
+
+    def _buscar(self, marca, titulo):
+        """Recorre los topónimos que siguen a cada aparición de la marca."""
+        for m in marca.finditer(titulo):
+            anterior = {normalizar(p) for p in PALABRA.findall(titulo[:m.start()])[-2:]}
+            for nombre in candidatos(titulo[m.end():]):
+                yield nombre, anterior
+
+    def _del_titulo(self, titulo, prov_declarada):
+        """Devuelve (punto, precisión) si el título nombra un lugar fiable."""
+        if titulo.isupper():  # los títulos en mayúsculas se tratan como nombres propios
+            titulo = titulo.title()
+        parentesis = [normalizar(t) for t in PARENTESIS.findall(titulo)]
+        prov = next((PROVINCIAS[p] for p in parentesis if p in PROVINCIAS), None)
+        if prov is None:
+            prov = next((PROVINCIAS[n] for n, _ in self._buscar(MARCA_PROVINCIA, titulo)
+                         if n in PROVINCIAS), None)
+
+        def municipio(nombre, unico_vale):
+            opciones = self.municipios.get(nombre)
+            if not opciones or nombre in AMBIGUOS:
+                return None
+            for preferida in (prov, prov_declarada):
+                if preferida in opciones:
+                    return opciones[preferida]
+            # Cambiar de provincia sin más pistas solo si la declarada es Madrid o ninguna
+            if (unico_vale and prov is None and prov_declarada in (None, "28")
+                    and len(opciones) == 1):
+                return next(iter(opciones.values()))
+            return None
+
+        for m in PARENTESIS.finditer(titulo):
+            if normalizar(m.group(1)) in PROVINCIAS:
+                for nombre in finales(titulo[:m.start()]):
+                    punto = municipio(nombre, False)
+                    if punto:
+                        return punto, "municipio, según el título"
+        for marca in (MARCAS_MUNICIPIO, MARCA_EN):
+            for nombre, _ in self._buscar(marca, titulo):
+                punto = municipio(nombre, True)
+                if punto:
+                    return punto, "municipio, según el título"
+        for nombre in parentesis:
+            punto = None if nombre in PROVINCIAS else municipio(nombre, prov is None)
+            if punto:
+                return punto, "municipio, según el título"
+        # Un simple "de X" solo vale dentro de la provincia ya conocida
+        for nombre, anterior in self._buscar(MARCA_DE, titulo):
+            opciones = self.municipios.get(nombre, {})
+            en_provincia = prov or prov_declarada
+            if (en_provincia in opciones and not anterior & NO_ES_LUGAR
+                    and nombre not in AMBIGUOS and nombre not in PROVINCIAS):
+                return opciones[en_provincia], "municipio, según el título"
+
+        if prov is None:
+            prov = next((PROVINCIAS[n] for n, _ in self._buscar(MARCA_EN, titulo)
+                         if n in PROVINCIAS), None)
+        # Si la provincia del título coincide con la declarada, las direcciones afinan más
+        if prov and prov != prov_declarada and prov in self.provincia:
+            return self.provincia[prov], "provincia, según el título"
+        return None
+
+    def _direccion(self, direccion, prov):
+        """Punto de una dirección (código postal, ciudad) si cae en la provincia indicada."""
+        codigo, ciudad = direccion
+        if codigo in self.cp and (prov is None or codigo[:2] == prov):
+            return self.cp[codigo]
+        if ciudad and prov:
+            return self.lugar.get((prov, normalizar(ciudad)))
+        return None
+
+    def situar(self, titulo, nuts, obra, organo):
+        """Devuelve (lat, lon, precisión) o None. `obra` y `organo` son (código postal, ciudad)."""
+        prov = PROVINCIA_NUTS.get(nuts)
+        hallado = self._del_titulo(titulo, prov)
+        if hallado:
+            return (*hallado[0], hallado[1])
+        # Con solo comunidad autónoma, las provincias posibles son las de ese prefijo
+        posibles = {v for k, v in PROVINCIA_NUTS.items() if nuts and k.startswith(nuts)}
+        for direccion, precision in ((obra, "municipio"), (organo, "sede del organismo")):
+            candidata = prov
+            if candidata is None:
+                candidata = direccion[0][:2] or None
+                if posibles and candidata not in posibles:
+                    continue
+            punto = self._direccion(direccion, candidata)
+            if punto:
+                return (*punto, precision)
+        if nuts in ISLAS:
+            return (*ISLAS[nuts], "provincia")
+        if prov in self.provincia:
+            return (*self.provincia[prov], "provincia")
+        if len(nuts) > 2 and posibles:
+            centros = [self.provincia[p] for p in posibles if p in self.provincia]
+            if centros:
+                return (*centro(centros), "comunidad")
+        return None

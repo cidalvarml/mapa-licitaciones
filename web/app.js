@@ -10,6 +10,8 @@ const ESTADOS = {
   OTRO: ["Otro", "#111827", false],
 };
 
+const CERRADOS = ["ADJ", "RES", "ANUL"];
+
 const mapa = L.map("mapa").setView([39.8, -3.7], 6);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -22,6 +24,7 @@ const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 const hoy = new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD en hora local
 const normalizar = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 let registros = [];
+let cerradas = null; // se descargan solo si se piden
 
 // Si el plazo ya venció, la licitación deja de estar abierta aunque la fuente siga en PUB
 function estadoReal(r) {
@@ -79,20 +82,18 @@ function pintar() {
   }
   grupo.clearLayers();
   grupo.addLayers(visibles.filter((r) => r.lat != null).map((r) => r.marcador));
-  for (const codigo of Object.keys(ESTADOS)) $(`n-${codigo}`).textContent = cuentas[codigo] || 0;
+  for (const codigo of Object.keys(ESTADOS)) {
+    const sinCargar = !cerradas && CERRADOS.includes(codigo);
+    $(`n-${codigo}`).textContent = sinCargar ? "–" : cuentas[codigo] || 0;
+  }
+  if (!cerradas && CERRADOS.some((c) => activos.has(c))) cargarCerradas();
   const sinSitio = visibles.filter((r) => r.lat == null).length;
   $("resumen").textContent = `${visibles.length - sinSitio} en el mapa` +
     (sinSitio ? ` · ${sinSitio} sin ubicación` : "");
 }
 
-fetch("data/licitaciones.json", { cache: "no-cache" })
-  .then((respuesta) => {
-    if (!respuesta.ok) throw new Error(respuesta.status);
-    return respuesta.json();
-  })
-  .then((datos) => {
-    registros = datos.licitaciones;
-    for (const r of registros) {
+function preparar(lista) {
+    for (const r of lista) {
       r.estadoReal = estadoReal(r);
       r.busqueda = normalizar(`${r.titulo} ${r.organo} ${r.lugar} ${r.expediente}`);
       if (r.lat != null) {
@@ -102,6 +103,31 @@ fetch("data/licitaciones.json", { cache: "no-cache" })
         }).bindPopup(() => ficha(r), { maxWidth: 320 });
       }
     }
+    return lista;
+}
+
+function descargar(fichero) {
+  return fetch(`data/${fichero}`, { cache: "no-cache" }).then((respuesta) => {
+    if (!respuesta.ok) throw new Error(respuesta.status);
+    return respuesta.json();
+  });
+}
+
+function cargarCerradas() {
+  cerradas ??= descargar("cerradas.json")
+    .then((datos) => {
+      registros = registros.concat(preparar(datos.licitaciones));
+      pintar();
+    })
+    .catch((error) => {
+      console.error(error);
+      cerradas = null;
+    });
+}
+
+descargar("licitaciones.json")
+  .then((datos) => {
+    registros = preparar(datos.licitaciones);
     for (const id of ["buscar", "tipo", "importe", "estados"]) $(id).addEventListener("input", pintar);
     pintar();
     const aviso = document.createElement("p");

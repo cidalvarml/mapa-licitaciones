@@ -3,7 +3,14 @@ name: Actualizar mapa
 on:
   schedule:
     - cron: "17 5 * * *"   # cada día, 05:17 UTC
+    # Carga única del último año: 13/12 a las 23:00 (hora peninsular) y reintento a las 02:00
+    - cron: "0 22 13 12 *"
+    - cron: "0 1 14 12 *"
   workflow_dispatch:
+    inputs:
+      historico:
+        description: "Meses de historial a cargar (0 = solo novedades)"
+        default: "0"
   push:
     branches: [main]
 
@@ -19,7 +26,7 @@ concurrency:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 350
     environment:
       name: github-pages
       url: ${{ steps.despliegue.outputs.page_url }}
@@ -37,22 +44,27 @@ jobs:
             git fetch --depth 1 origin data
             mkdir -p web/data
             git show FETCH_HEAD:licitaciones.json > web/data/licitaciones.json
+            if git cat-file -e FETCH_HEAD:cerradas.json; then
+              git show FETCH_HEAD:cerradas.json > web/data/cerradas.json
+            fi
           fi
 
       - name: Descargar licitaciones
-        run: python scripts/actualizar.py
+        env:
+          HISTORICO: ${{ (github.event.schedule == '0 22 13 12 *' || github.event.schedule == '0 1 14 12 *') && '13' || inputs.historico || '0' }}
+        run: python scripts/actualizar.py --historico "$HISTORICO"
 
       - name: Guardar datos
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir "$RUNNER_TEMP/data"
-          cp web/data/licitaciones.json "$RUNNER_TEMP/data/"
+          cp web/data/*.json "$RUNNER_TEMP/data/"
           cd "$RUNNER_TEMP/data"
           git init -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add licitaciones.json
+          git add .
           git commit -qm "Datos $(date -u +%F)"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:data
 
