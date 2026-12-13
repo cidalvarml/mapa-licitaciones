@@ -54,7 +54,8 @@ function ficha(r) {
   linea("Expediente", r.expediente);
   linea("Presupuesto", r.importe == null ? "" : euros.format(r.importe));
   linea("Fin de plazo", r.plazo && r.plazo.split("-").reverse().join("/"));
-  linea("Lugar", r.lugar && `${r.lugar} (precisión: ${r.precision})`);
+  linea("Lugar declarado", r.lugar);
+  linea("Punto situado por", r.precision);
   if (r.url.startsWith("https://")) {
     const a = document.createElement("a");
     a.href = r.url;

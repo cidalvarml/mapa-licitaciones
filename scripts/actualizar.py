@@ -15,14 +15,15 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from lugares import Geocodificador
+from lugares import Geocodificador, corregir_coordenadas
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "web" / "data"
 ABIERTAS = DATOS / "licitaciones.json"
 CERRADAS = DATOS / "cerradas.json"
 CACHE = RAIZ / ".cache"
-GEONAMES_URL = "https://download.geonames.org/export/zip/ES.zip"
+POSTALES_URL = "https://download.geonames.org/export/zip/ES.zip"
+LOCALIDADES_URL = "https://download.geonames.org/export/dump/ES.zip"
 BASE = "https://contrataciondelestado.es/sindicacion/"
 FUENTES = {
     # Perfiles de contratante alojados en la Plataforma estatal
@@ -70,14 +71,21 @@ def descargar(url, intentos=4):
             time.sleep(5 * (i + 1))
 
 
-def cargar_geocodificador():
-    fichero = CACHE / "ES.zip"
+def leer_geonames(url, nombre):
+    """Filas de un fichero de GeoNames, que se descarga solo la primera vez."""
+    fichero = CACHE / nombre
     if not fichero.exists():
         CACHE.mkdir(exist_ok=True)
-        fichero.write_bytes(descargar(GEONAMES_URL))
+        fichero.write_bytes(descargar(url))
     with zipfile.ZipFile(io.BytesIO(fichero.read_bytes())) as z:
-        lineas = z.read("ES.txt").decode("utf-8").splitlines()
-    return Geocodificador([l.split("\t") for l in lineas if l])
+        lineas = z.read("ES.txt").decode("utf-8").split("\n")
+    return [l.split("\t") for l in lineas if l]
+
+
+def cargar_geocodificador():
+    postales = leer_geonames(POSTALES_URL, "ES.zip")
+    localidades = leer_geonames(LOCALIDADES_URL, "localidades.zip")
+    return Geocodificador(list(corregir_coordenadas(postales, localidades)))
 
 
 def direccion(elem):

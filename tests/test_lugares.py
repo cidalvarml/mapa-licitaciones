@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from lugares import Geocodificador
+from lugares import Geocodificador, corregir_coordenadas
 
 
 def fila(cp, nombre, lat, lon):
@@ -48,6 +48,16 @@ class Situar(unittest.TestCase):
 
     def test_sin_lugar_en_el_titulo_queda_la_sede(self):
         self.assertEqual(self.situar("Redacción de estudios de viabilidad")[2], "sede del organismo")
+
+
+class Coordenadas(unittest.TestCase):
+    def test_usa_la_posicion_del_pueblo(self):
+        postal = fila("28140", "Fuente El Saz De Jarama", 40.88, -3.51)
+        postal[8] = "28059"
+        pueblo = ["1", "Fuente el Saz", "", "", "40.63", "-3.51", "P", "PPL",
+                  "ES", "", "29", "M", "28059", "", "6000"]
+        corregida = next(corregir_coordenadas([postal], [pueblo]))
+        self.assertEqual(corregida[9:11], ["40.63", "-3.51"])
 
 
 if __name__ == "__main__":

@@ -102,6 +102,42 @@ def centro(puntos):
             sum(p[1] for p in puntos) / len(puntos))
 
 
+def corregir_coordenadas(filas, volcado):
+    """Sustituye las coordenadas de la tabla postal, a menudo estimadas, por las del pueblo.
+
+    `filas` son las de la tabla de códigos postales y `volcado` las del listado de
+    localidades de GeoNames; ambas se cruzan por el código de municipio del INE.
+    """
+    pueblos, mayor, municipal = {}, {}, {}
+    for f in volcado:
+        clase, codigo, ine = f[6], f[7], f[12]
+        if not ine:
+            continue
+        punto = (f[4], f[5])
+        if codigo == "ADM3":
+            municipal[ine] = punto
+        elif clase == "P":
+            habitantes = int(f[14] or 0)
+            for nombre in [f[1], *f[3].split(",")]:
+                clave = (ine, normalizar(nombre))
+                if habitantes >= pueblos.get(clave, (-1, None))[0]:
+                    pueblos[clave] = (habitantes, punto)
+            if habitantes > mayor.get(ine, (0, None))[0]:
+                mayor[ine] = (habitantes, punto)
+
+    def buscar(ine, nombres):
+        for nombre in nombres.split("/"):
+            if (ine, normalizar(nombre)) in pueblos:
+                return pueblos[(ine, normalizar(nombre))][1]
+        return None
+
+    for f in filas:
+        localidad, municipio, ine = f[2], f[7], f[8]
+        punto = (buscar(ine, localidad) or buscar(ine, municipio)
+                 or mayor.get(ine, (0, None))[1] or municipal.get(ine))
+        yield [*f[:9], *punto, *f[11:]] if punto else f
+
+
 class Geocodificador:
     def __init__(self, filas):
         cp, lugar, municipio = defaultdict(list), defaultdict(list), defaultdict(list)
