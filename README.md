@@ -1,5 +1,9 @@
 # Mapa de licitaciones
 
+## 👉 [Abrir el mapa](https://cidalvarml.github.io/mapa-licitaciones/)
+
+Se usa desde el navegador, sin instalar nada.
+
 Mapa web de las licitaciones de **obras** y **servicios técnicos** (redacción de proyectos,
 dirección de obra, ingeniería y arquitectura) publicadas en España, con su estado.
 
