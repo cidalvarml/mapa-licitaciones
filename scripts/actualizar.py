@@ -18,6 +18,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import boe
 import direcciones
 from lugares import PROVINCIA_NUTS, SEDE_MUNI, Geocodificador, corregir_coordenadas
 
@@ -355,9 +356,10 @@ def main():
     parser.add_argument("--max-paginas", type=int, default=400, help="tope por fuente")
     parser.add_argument("--minutos-direcciones", type=float, default=20,
                         help="tiempo máximo para buscar direcciones exactas en CartoCiudad")
+    parser.add_argument("--dias-boe", type=int, default=400, help="días del BOE la primera vez")
     parser.add_argument("--historico", type=int, default=0,
                         help="meses a reconstruir desde los ficheros mensuales, una sola vez")
-    parser.add_argument("--minutos-historico", type=float, default=270,
+    parser.add_argument("--minutos-historico", type=float, default=255,
                         help="tiempo máximo para la carga de ficheros mensuales")
     args = parser.parse_args()
 
@@ -392,6 +394,17 @@ def main():
         if mas_reciente:
             marcas[nombre] = mas_reciente.isoformat()
 
+    # Anuncios del BOE: la primera vez, los últimos 400 días; después, desde el último leído
+    hoy = ahora.date()
+    hasta_boe = meta.get("boe_hasta")
+    desde_boe = (datetime.fromisoformat(hasta_boe).date() - timedelta(days=2) if hasta_boe
+                 else hoy - timedelta(days=args.dias_boe))
+    ultimo = boe.leer(desde_boe, hoy, registros, geo)
+    if ultimo:
+        hasta_boe = ultimo.isoformat()
+    print("BOE leído hasta", hasta_boe, "-",
+          sum(r["tipo"] == "boe" for r in registros.values()), "anuncios", flush=True)
+
     if len(errores) == len(FUENTES):
         sys.exit("No se pudo leer ninguna fuente: " + "; ".join(errores))
 
@@ -416,7 +429,7 @@ def main():
     criterios = VERSION_CRITERIOS if args.historico else meta.get("criterios")
     guardar_datos(lista, {"generado": ahora.isoformat(), "marcas": marcas,
                           "historico": historico, "cargados": sorted(cargados),
-                          "criterios": criterios})
+                          "criterios": criterios, "boe_hasta": hasta_boe})
     sin_punto = sum(r["lat"] is None for r in lista)
     print(f"{len(lista)} licitaciones guardadas ({sin_punto} sin ubicación)")
     for error in errores:

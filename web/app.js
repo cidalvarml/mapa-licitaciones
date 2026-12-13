@@ -1,6 +1,8 @@
 "use strict";
 
 const ESTADOS = {
+  IP: ["Información pública (BOE)", "#db2777", true],
+  IA: ["Evaluación ambiental (BOE)", "#0d9488", true],
   PRE: ["Anuncio previo", "#7c3aed", true],
   PUB: ["En plazo", "#16a34a", true],
   EV: ["En evaluación", "#f59e0b", true],
@@ -93,7 +95,7 @@ function ficha(r) {
   linea("", r.titulo, "h2");
   linea("Estado", ESTADOS[r.estadoReal][0]);
   linea("Organismo", r.organo);
-  linea("Expediente", r.expediente);
+  linea(r.tipo === "boe" ? "Anuncio" : "Expediente", r.expediente);
   linea("Presupuesto", r.importe == null ? "" : euros.format(r.importe));
   for (const [campo, nombre] of Object.entries(FASES)) linea(nombre, fechaLegible(r[campo]));
   linea("Lugar declarado", r.lugar);
@@ -103,7 +105,7 @@ function ficha(r) {
     a.href = r.url;
     a.target = "_blank";
     a.rel = "noopener";
-    a.textContent = "Ver en la plataforma";
+    a.textContent = r.tipo === "boe" ? "Ver en el BOE" : "Ver en la plataforma";
     caja.appendChild(a);
   }
   return caja;

@@ -22,6 +22,13 @@ leen las novedades.
 Para cargar el historial, ejecutar el flujo *Actualizar mapa* desde *Actions* indicando los
 meses (o `python scripts/actualizar.py --historico 13` en local).
 
+## Anuncios del BOE
+
+Además de las licitaciones, `scripts/boe.py` recoge del BOE la información pública de
+anteproyectos, estudios informativos, proyectos y estudios de impacto ambiental, y las
+resoluciones de evaluación ambiental. No incluye los boletines autonómicos ni provinciales.
+Se sitúan solo por el lugar que nombra el título; si no nombra ninguno, no salen en el mapa.
+
 ## Filtros del mapa
 
 Los datos se guardan en un fichero por año de publicación y no se borran. El mapa muestra el

@@ -45,9 +45,10 @@ PROVINCIAS = {n: codigo for codigo, nombres in NOMBRES_PROVINCIA.items()
 
 # Palabras tras las cuales lo que sigue es claramente un lugar
 MARCAS_MUNICIPIO = re.compile(
-    r"\b(?:municipio|t[eé]rmino municipal|localidad|ciudad|villa|concello|ayuntamiento|"
-    r"puerto|aeropuerto) de(?:l)? ", re.IGNORECASE)
-MARCA_PROVINCIA = re.compile(r"\bprovincia de ", re.IGNORECASE)
+    r"\b(?:municipios?|t[eé]rminos? municipal(?:es)?|localidad(?:es)?|ciudad|villa|concello|ayuntamiento|"
+    r"puerto|aeropuerto) de(?:l)? "
+    r"|(?:\bT\. ?M\.|\bTM\b|\bt[eé]rminos? municipal(?:es)?:) ?(?:de )?", re.IGNORECASE)
+MARCA_PROVINCIA = re.compile(r"\bprovincias? de ", re.IGNORECASE)
 MARCA_EN = re.compile(r"\ben ", re.IGNORECASE)
 MARCA_DE = re.compile(r"\b(?:de|del) ", re.IGNORECASE)
 PARENTESIS = re.compile(r"\(([^()]{3,40})\)")
