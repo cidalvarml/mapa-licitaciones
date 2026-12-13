@@ -26,7 +26,9 @@ meses (o `python scripts/actualizar.py --historico 13` en local).
 
 Además de las licitaciones, `scripts/boe.py` recoge del BOE la información pública de
 anteproyectos, estudios informativos, proyectos y estudios de impacto ambiental, y las
-resoluciones de evaluación ambiental. No incluye los boletines autonómicos ni provinciales.
+resoluciones de evaluación ambiental. Los de información pública se separan en dos: los que
+hablan de expropiación u ocupación de terrenos (bienes y derechos afectados, necesidad de
+ocupación, utilidad pública, actas previas) y el resto. No incluye los boletines autonómicos ni provinciales.
 Se sitúan solo por el lugar que nombra el título; si no nombra ninguno, no salen en el mapa.
 
 ## Filtros del mapa

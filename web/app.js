@@ -2,6 +2,7 @@
 
 const ESTADOS = {
   IP: ["Información pública (BOE)", "#db2777", true],
+  EX: ["Expropiaciones (BOE)", "#92400e", true],
   IA: ["Evaluación ambiental (BOE)", "#0d9488", true],
   PRE: ["Anuncio previo", "#7c3aed", true],
   PUB: ["En plazo", "#16a34a", true],
@@ -202,19 +203,19 @@ function pintar() {
 }
 
 function preparar(lista) {
-    for (const r of lista) {
-      r.estadoReal = estadoReal(r);
-      r.busqueda = normalizar(`${r.titulo} ${r.organo} ${r.lugar} ${r.expediente}`);
-      const titulo = normalizar(r.titulo);
-      r.previos = Object.keys(PREVIOS).filter((clave) => PREVIOS[clave].test(titulo));
-      if (r.lat != null) {
-        r.marcador = L.circleMarker([r.lat, r.lon], {
-          radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95,
-          fillColor: ESTADOS[r.estadoReal][1],
-        }).bindPopup(() => ficha(r), { maxWidth: 320 });
-      }
+  for (const r of lista) {
+    r.estadoReal = estadoReal(r);
+    r.busqueda = normalizar(`${r.titulo} ${r.organo} ${r.lugar} ${r.expediente}`);
+    const titulo = normalizar(r.titulo);
+    r.previos = Object.keys(PREVIOS).filter((clave) => PREVIOS[clave].test(titulo));
+    if (r.lat != null) {
+      r.marcador = L.circleMarker([r.lat, r.lon], {
+        radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95,
+        fillColor: ESTADOS[r.estadoReal][1],
+      }).bindPopup(() => ficha(r), { maxWidth: 320 });
     }
-    return lista;
+  }
+  return lista;
 }
 
 function descargar(fichero) {

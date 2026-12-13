@@ -396,7 +396,9 @@ def main():
 
     # Anuncios del BOE: la primera vez, los últimos 400 días; después, desde el último leído
     hoy = ahora.date()
-    hasta_boe = meta.get("boe_hasta")
+    hasta_boe = meta.get("boe_hasta") if meta.get("boe_version") == boe.VERSION else None
+    if not hasta_boe:  # clasificación nueva: se descartan los anuncios y se vuelven a leer
+        registros = {k: v for k, v in registros.items() if v["tipo"] != "boe"}
     desde_boe = (datetime.fromisoformat(hasta_boe).date() - timedelta(days=2) if hasta_boe
                  else hoy - timedelta(days=args.dias_boe))
     ultimo = boe.leer(desde_boe, hoy, registros, geo)
@@ -429,7 +431,8 @@ def main():
     criterios = VERSION_CRITERIOS if args.historico else meta.get("criterios")
     guardar_datos(lista, {"generado": ahora.isoformat(), "marcas": marcas,
                           "historico": historico, "cargados": sorted(cargados),
-                          "criterios": criterios, "boe_hasta": hasta_boe})
+                          "criterios": criterios, "boe_hasta": hasta_boe,
+                          "boe_version": boe.VERSION})
     sin_punto = sum(r["lat"] is None for r in lista)
     print(f"{len(lista)} licitaciones guardadas ({sin_punto} sin ubicación)")
     for error in errores:

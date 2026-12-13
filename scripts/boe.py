@@ -9,15 +9,22 @@ import urllib.error
 import urllib.request
 from datetime import timedelta
 
-from lugares import PROVINCIA, PROVINCIAS, normalizar
+from lugares import PROVINCIAS, normalizar
 
 SUMARIO = "https://www.boe.es/datosabiertos/api/boe/sumario/{:%Y%m%d}"
+# Súbelo al cambiar la clasificación: la siguiente ejecución vuelve a leer los 400 días
+VERSION = 2
+PROVINCIA_OFICINA = "centro de la provincia (oficina que lo anuncia)"
 
 INTERESA = re.compile(
     r"(?i)anteproyecto|estudio informativo|proyecto de (la )?(trazado|construcci[oó]n)|"
     r"impacto ambiental|evaluaci[oó]n (de impacto )?ambiental|estudio de viabilidad")
 INFORMACION = re.compile(r"(?i)informaci[oó]n p[uú]blica")
 PROYECTO = re.compile(r"(?i)\bproyectos?\b")
+# Anuncios que afectan a terrenos: expropiación u ocupación de bienes
+EXPROPIA = re.compile(
+    r"(?i)expropia|necesidad de (la )?ocupaci[oó]n|bienes y derechos|actas previas|"
+    r"utilidad p[uú]blica|ocupaci[oó]n (temporal|definitiva)")
 # Trámites que no son proyectos: aguas, costas, normas técnicas...
 DESCARTA = re.compile(
     r"(?i)aprovechamiento de (aguas|pastos)|aprovechamiento de [\d,.]+ ?l/s|concesi[oó]n de aguas|"
@@ -54,16 +61,26 @@ def anuncios(nodo, seccion="", departamento=""):
 
 
 def clasificar(seccion, titulo):
-    """"IA" (evaluación ambiental resuelta), "IP" (información pública) o None."""
+    """"IA" (evaluación ambiental resuelta), "EX" (información pública con expropiación),
+    "IP" (información pública sin ella) o None."""
     if DESCARTA.search(titulo):
         return None
     if seccion == "3":
         formula = re.search(r"(?i)impacto ambiental", titulo) and PROYECTO.search(titulo)
         return "IA" if formula else None
-    if seccion == "5B" and (INTERESA.search(titulo)
-                            or (INFORMACION.search(titulo) and PROYECTO.search(titulo))):
-        return "IP"
+    aviso = INFORMACION.search(titulo) or EXPROPIA.search(titulo)
+    if seccion == "5B" and (INTERESA.search(titulo) or (aviso and PROYECTO.search(titulo))):
+        return "EX" if EXPROPIA.search(titulo) else "IP"
     return None
+
+
+MENORES = {"de", "del", "la", "las", "los", "el", "y", "e", "para", "en", "a"}
+
+
+def nombre_propio(texto):
+    """"MINISTERIO PARA LA TRANSICIÓN" -> "Ministerio para la Transición"."""
+    palabras = texto.title().split()
+    return " ".join(p.lower() if i and p.lower() in MENORES else p for i, p in enumerate(palabras))
 
 
 def registro(estado, departamento, anuncio, dia, geo):
@@ -73,10 +90,10 @@ def registro(estado, departamento, anuncio, dia, geo):
     if not punto and oficina:  # sin más pistas, la provincia de la oficina que anuncia
         provincia = PROVINCIAS.get(normalizar(oficina.group().rsplit(" en ", 1)[1]))
         if provincia in geo.provincia:
-            punto = (*geo.provincia[provincia], PROVINCIA, None)
+            punto = (*geo.provincia[provincia], PROVINCIA_OFICINA, None)
     return {
         "titulo": titulo,
-        "organo": departamento.title() if departamento.isupper() else departamento,
+        "organo": nombre_propio(departamento) if departamento.isupper() else departamento,
         "expediente": anuncio["identificador"],
         "estado": estado,
         "tipo": "boe",

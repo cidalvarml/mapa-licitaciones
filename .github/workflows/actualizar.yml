@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
     inputs:
       historico:
-        description: "Meses de historial a cargar (0 = solo novedades)"
-        default: "0"
+        description: "Meses de historial a cargar (si ya se cargaron, solo se leen novedades)"
+        default: "13"
   push:
     branches: [main]
 
@@ -51,8 +51,13 @@ jobs:
 
       - name: Descargar licitaciones
         env:
-          HISTORICO: ${{ (github.event.schedule == '0 22 13 12 *' || github.event.schedule == '0 1 14 12 *') && '13' || inputs.historico || '0' }}
-        run: python scripts/actualizar.py --historico "$HISTORICO" --minutos-direcciones 60
+          # Siempre 13: si una ejecución se cancela o se queda sin tiempo, la siguiente sigue
+          # por donde iba; con el año ya cargado solo se leen las novedades
+          HISTORICO: ${{ inputs.historico || '13' }}
+        # Tiempos por debajo del límite del trabajo (350 min) para que siempre se guarde
+        run: >-
+          python scripts/actualizar.py --historico "$HISTORICO"
+          --minutos-historico 200 --minutos-direcciones 60
 
       - name: Guardar datos
         env:
