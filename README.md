@@ -32,7 +32,7 @@ Después, abrir <http://localhost:8765>.
 ## Límites
 
 - La ubicación es aproximada. Manda el lugar que nombre el título; si no nombra ninguno, el
-  lugar de ejecución declarado y, en último caso, la sede del organismo (la ficha lo indica).
+  lugar de ejecución declarado (por nombre de pueblo; el código postal solo de reserva) y, en último caso, la sede del organismo (la ficha lo indica).
 - No aparecen contratos menores ni expedientes sin actividad en el periodo cargado.
 - GitHub puede desactivar las tareas programadas de un repositorio público tras 60 días sin
   actividad; se reactivan desde la pestaña *Actions*.

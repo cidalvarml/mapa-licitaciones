@@ -142,6 +142,7 @@ class Geocodificador:
     def __init__(self, filas):
         cp, lugar, municipio = defaultdict(list), defaultdict(list), defaultdict(list)
         provincia = defaultdict(list)
+        cabecera = defaultdict(list)  # filas cuya localidad da nombre al municipio
         for f in filas:
             codigo, punto, prov = f[1], (float(f[9]), float(f[10])), f[1][:2]
             cp[codigo].append(punto)
@@ -150,15 +151,19 @@ class Geocodificador:
                 for variante in nombre.split("/"):
                     if variante:
                         lugar[(prov, normalizar(variante))].append(punto)
+            localidades = {normalizar(v) for v in f[2].split("/")}
             for variante in f[7].split("/"):
                 if variante:
                     municipio[(normalizar(variante), prov)].append(punto)
+                    if normalizar(variante) in localidades:
+                        cabecera[(normalizar(variante), prov)].append(punto)
         self.cp = {k: centro(v) for k, v in cp.items()}
         self.lugar = {k: centro(v) for k, v in lugar.items()}
+        self.lugar.update({(p, n): centro(v) for (n, p), v in cabecera.items()})
         self.provincia = {k: centro(v) for k, v in provincia.items()}
         self.municipios = defaultdict(dict)
         for (nombre, prov), puntos in municipio.items():
-            self.municipios[nombre][prov] = centro(puntos)
+            self.municipios[nombre][prov] = centro(cabecera.get((nombre, prov)) or puntos)
 
     def _buscar(self, marca, titulo):
         """Recorre los topónimos que siguen a cada aparición de la marca."""
@@ -224,11 +229,12 @@ class Geocodificador:
     def _direccion(self, direccion, prov):
         """Punto de una dirección (código postal, ciudad) si cae en la provincia indicada."""
         codigo, ciudad = direccion
-        if codigo in self.cp and (prov is None or codigo[:2] == prov):
-            return self.cp[codigo]
-        if ciudad and prov:
-            return self.lugar.get((prov, normalizar(ciudad)))
-        return None
+        en_provincia = codigo in self.cp and (prov is None or codigo[:2] == prov)
+        provincia = prov or (codigo[:2] if en_provincia else None)
+        punto = self.lugar.get((provincia, normalizar(ciudad)))
+        if punto:
+            return punto
+        return self.cp[codigo] if en_provincia else None
 
     def situar(self, titulo, nuts, obra, organo):
         """Devuelve (lat, lon, precisión) o None. `obra` y `organo` son (código postal, ciudad)."""

@@ -50,6 +50,19 @@ class Situar(unittest.TestCase):
         self.assertEqual(self.situar("Redacción de estudios de viabilidad")[2], "sede del organismo")
 
 
+class CodigoCompartido(unittest.TestCase):
+    geo = Geocodificador([fila("19001", "Pueblo Uno", 40.0, -3.0),
+                          fila("19001", "Pueblo Dos", 41.0, -3.0)])
+
+    def test_el_nombre_del_pueblo_manda_sobre_el_codigo_postal(self):
+        punto = self.geo.situar("Obras", "ES424", ("19001", "Pueblo Dos"), ("", ""))
+        self.assertEqual(punto[:2], (41.0, -3.0))
+
+    def test_sin_nombre_reconocible_vale_el_codigo_postal(self):
+        punto = self.geo.situar("Obras", "ES424", ("19001", ""), ("", ""))
+        self.assertEqual(punto[:2], (40.5, -3.0))
+
+
 class Coordenadas(unittest.TestCase):
     def test_usa_la_posicion_del_pueblo(self):
         postal = fila("28140", "Fuente El Saz De Jarama", 40.88, -3.51)
