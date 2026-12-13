@@ -1,8 +1,10 @@
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from actualizar import fechas_de_fases
 from lugares import Geocodificador, corregir_coordenadas
 
 
@@ -87,6 +89,25 @@ class Coordenadas(unittest.TestCase):
                    lugar("Patones", "40.86", "P", "PPL", "28107")]
         corregida = next(corregir_coordenadas([postal], volcado))
         self.assertEqual(corregida[7:10], ["Atazar, El", "28016", "40.932"])
+
+
+class Fases(unittest.TestCase):
+    def test_saca_la_fecha_de_cada_fase(self):
+        def aviso(tipo, *dias):
+            medios = "".join(
+                "<AdditionalPublicationStatus><AdditionalPublicationDocumentReference>"
+                f"<IssueDate>{d}</IssueDate></AdditionalPublicationDocumentReference>"
+                "</AdditionalPublicationStatus>" for d in dias)
+            return f"<ValidNoticeInfo><NoticeTypeCode>{tipo}</NoticeTypeCode>{medios}</ValidNoticeInfo>"
+
+        carpeta = ET.fromstring(
+            "<c>" + aviso("DOC_CN", "2026-03-05", "2026-03-01")
+            + "<TenderResult><AwardDate>2026-05-02</AwardDate></TenderResult>"
+            + "<TenderResult><AwardDate>2026-06-01</AwardDate>"
+            + "<Contract><IssueDate>2026-06-20</IssueDate></Contract></TenderResult></c>")
+        self.assertEqual(fechas_de_fases(carpeta), {
+            "f_publicacion": "2026-03-01", "f_adjudicacion": "2026-06-01",
+            "f_formalizacion": "2026-06-20"})
 
 
 if __name__ == "__main__":

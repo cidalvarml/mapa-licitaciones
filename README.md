@@ -17,6 +17,11 @@ leen las novedades. Los expedientes se conservan 400 días desde su último camb
 Para cargar el historial, ejecutar el flujo *Actualizar mapa* desde *Actions* indicando los
 meses (o `python scripts/actualizar.py --historico 13` en local).
 
+## Filtros del mapa
+
+Texto, estado, tipo, presupuesto entre dos cifras y fechas entre dos días para el anuncio previo,
+la publicación, el fin de plazo, la adjudicación y la formalización.
+
 ## Probar en local
 
 ```powershell

@@ -12,6 +12,7 @@ import time
 import urllib.request
 import zipfile
 import xml.etree.ElementTree as ET
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -99,6 +100,27 @@ def interesa(tipo, cpvs):
     return tipo == "3" or (tipo == "2" and any(c.startswith(CPV_TECNICOS) for c in cpvs))
 
 
+def fechas_de_fases(carpeta):
+    """Fecha de cada fase que conste en el expediente (AAAA-MM-DD)."""
+    anuncios = defaultdict(list)
+    for aviso in hijos(carpeta, "ValidNoticeInfo"):
+        for medio in hijos(aviso, "AdditionalPublicationStatus"):
+            for documento in hijos(medio, "AdditionalPublicationDocumentReference"):
+                dia = texto(documento, "IssueDate")[:10]
+                if dia:
+                    anuncios[texto(aviso, "NoticeTypeCode")].append(dia)
+    resultados = hijos(carpeta, "TenderResult")  # puede haber uno por lote
+    adjudicacion = [texto(r, "AwardDate")[:10] for r in resultados]
+    formalizacion = [texto(r, "Contract/IssueDate")[:10] for r in resultados]
+    fases = {
+        "f_previo": min(anuncios["DOC_PIN"] + anuncios["DOC_PIN_RTL"], default=""),
+        "f_publicacion": min(anuncios["DOC_CN"], default=""),
+        "f_adjudicacion": max(filter(None, adjudicacion), default=""),
+        "f_formalizacion": max(filter(None, formalizacion), default=""),
+    }
+    return {k: v for k, v in fases.items() if v}
+
+
 def leer_entrada(entrada, geo):
     carpeta = ruta(entrada, "ContractFolderStatus")
     proyecto = ruta(carpeta, "ProcurementProject")
@@ -138,6 +160,7 @@ def leer_entrada(entrada, geo):
         "lat": round(punto[0], 5) if punto else None,
         "lon": round(punto[1], 5) if punto else None,
         "precision": punto[2] if punto else None,
+        **fechas_de_fases(carpeta),
     }
 
 

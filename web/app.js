@@ -11,6 +11,13 @@ const ESTADOS = {
 };
 
 const CERRADOS = ["ADJ", "RES", "ANUL"];
+const FASES = {
+  f_previo: "Anuncio previo",
+  f_publicacion: "Publicación",
+  plazo: "Fin de plazo",
+  f_adjudicacion: "Adjudicación",
+  f_formalizacion: "Formalización",
+};
 
 const mapa = L.map("mapa").setView([39.8, -3.7], 6);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -39,6 +46,27 @@ for (const [codigo, [nombre, color, activo]] of Object.entries(ESTADOS)) {
   $("estados").appendChild(etiqueta);
 }
 
+for (const [campo, nombre] of Object.entries(FASES)) {
+  const grupoFechas = document.createElement("fieldset");
+  grupoFechas.innerHTML = `<legend>${nombre}</legend><div class="rango">
+    <input type="date" id="${campo}-desde" aria-label="${nombre} desde">
+    <input type="date" id="${campo}-hasta" aria-label="${nombre} hasta"></div>`;
+  $("fechas").appendChild(grupoFechas);
+}
+const casilla = (codigo) => document.querySelector(`#estados input[value=${codigo}]`);
+// Las adjudicadas vienen desmarcadas: al filtrar por su fecha se activan solas
+for (const campo of ["f_adjudicacion", "f_formalizacion"]) {
+  for (const extremo of ["desde", "hasta"]) {
+    $(`${campo}-${extremo}`).addEventListener("change", (suceso) => {
+      if (!suceso.target.value) return;
+      casilla("ADJ").checked = casilla("RES").checked = true;
+      pintar();
+    });
+  }
+}
+
+const fechaLegible = (f) => f && f.split("-").reverse().join("/");
+
 // Los textos vienen de fuentes externas: se insertan siempre como texto, nunca como HTML
 function ficha(r) {
   const caja = document.createElement("div");
@@ -53,7 +81,7 @@ function ficha(r) {
   linea("Organismo", r.organo);
   linea("Expediente", r.expediente);
   linea("Presupuesto", r.importe == null ? "" : euros.format(r.importe));
-  linea("Fin de plazo", r.plazo && r.plazo.split("-").reverse().join("/"));
+  for (const [campo, nombre] of Object.entries(FASES)) linea(nombre, fechaLegible(r[campo]));
   linea("Lugar declarado", r.lugar);
   linea("Punto situado por", r.precision);
   if (r.url.startsWith("https://")) {
@@ -70,13 +98,20 @@ function ficha(r) {
 function pintar() {
   const palabras = normalizar($("buscar").value).split(/\s+/).filter(Boolean);
   const tipo = $("tipo").value;
-  const minimo = Number($("importe").value) || 0;
+  const minimo = $("importe-min").value === "" ? null : Number($("importe-min").value);
+  const maximo = $("importe-max").value === "" ? null : Number($("importe-max").value);
+  const rangos = Object.keys(FASES)
+    .map((campo) => [campo, $(`${campo}-desde`).value, $(`${campo}-hasta`).value])
+    .filter(([, desde, hasta]) => desde || hasta);
   const activos = new Set([...document.querySelectorAll("#estados input:checked")].map((i) => i.value));
   const cuentas = {};
   const visibles = [];
   for (const r of registros) {
     if (tipo && r.tipo !== tipo) continue;
-    if (minimo && !(r.importe >= minimo)) continue;
+    if (minimo != null && !(r.importe >= minimo)) continue;
+    if (maximo != null && !(r.importe != null && r.importe <= maximo)) continue;
+    if (!rangos.every(([campo, desde, hasta]) =>
+      r[campo] && (!desde || r[campo] >= desde) && (!hasta || r[campo] <= hasta))) continue;
     if (!palabras.every((p) => r.busqueda.includes(p))) continue;
     cuentas[r.estadoReal] = (cuentas[r.estadoReal] || 0) + 1;
     if (activos.has(r.estadoReal)) visibles.push(r);
@@ -129,7 +164,16 @@ function cargarCerradas() {
 descargar("licitaciones.json")
   .then((datos) => {
     registros = preparar(datos.licitaciones);
-    for (const id of ["buscar", "tipo", "importe", "estados"]) $(id).addEventListener("input", pintar);
+    for (const id of ["buscar", "tipo", "importe-min", "importe-max", "fechas", "estados"]) {
+      $(id).addEventListener("input", pintar);
+    }
+    $("limpiar").addEventListener("click", () => {
+      for (const campo of document.querySelectorAll("aside input:not([type=checkbox]), aside select")) {
+        campo.value = "";
+      }
+      for (const [codigo, [, , activo]] of Object.entries(ESTADOS)) casilla(codigo).checked = activo;
+      pintar();
+    });
     pintar();
     const aviso = document.createElement("p");
     aviso.className = "nota";
