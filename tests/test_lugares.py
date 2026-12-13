@@ -1,9 +1,11 @@
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import actualizar
 from actualizar import fechas_de_fases
 from lugares import Geocodificador, corregir_coordenadas
 
@@ -113,6 +115,32 @@ class Fases(unittest.TestCase):
         self.assertEqual(fechas_de_fases(carpeta), {
             "f_publicacion": "2026-03-01", "f_adjudicacion": "2026-06-01",
             "f_formalizacion": "2026-06-20"})
+
+
+class FicherosPorAnio(unittest.TestCase):
+    def test_guarda_y_recupera_por_anios(self):
+        lista = [
+            {"id": "a", "estado": "PUB", "f_publicacion": "2025-11-02",
+             "actualizado": "2026-01-01", "_geo": {"c": 1}},
+            {"id": "b", "estado": "ADJ", "actualizado": "2026-03-01"},
+        ]
+        rutas = ("DATOS", "INDICE", "TAREAS")
+        antes = [getattr(actualizar, r) for r in rutas]
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            actualizar.DATOS = base / "data"
+            actualizar.INDICE = base / "data" / "indice.json"
+            actualizar.TAREAS = base / "tareas.json"
+            try:
+                actualizar.guardar_datos(lista, {"historico": 13})
+                nombres = sorted(f.name for f in actualizar.DATOS.iterdir())
+                registros, meta = actualizar.leer_datos()
+            finally:
+                for r, valor in zip(rutas, antes):
+                    setattr(actualizar, r, valor)
+        self.assertEqual(nombres, ["2025-abiertas.json", "2026-cerradas.json", "indice.json"])
+        self.assertEqual(registros["a"]["_geo"], {"c": 1})
+        self.assertEqual(meta["historico"], 13)
 
 
 if __name__ == "__main__":

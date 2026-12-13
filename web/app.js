@@ -30,8 +30,8 @@ const $ = (id) => document.getElementById(id);
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const hoy = new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD en hora local
 const normalizar = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-let registros = [];
-let cerradas = null; // se descargan solo si se piden
+let indice = null;
+const ficheros = new Map(); // nombre -> registros, o null mientras se descarga
 
 // Si el plazo ya venció, la licitación deja de estar abierta aunque la fuente siga en PUB
 function estadoReal(r) {
@@ -95,6 +95,56 @@ function ficha(r) {
   return caja;
 }
 
+// Años que hay que mostrar: los que piden los filtros de fecha o, si no hay, el selector
+function aniosElegidos(rangos) {
+  const todos = Object.keys(indice.anios).sort();
+  if (!rangos.length) {
+    const elegido = $("anio").value;
+    if (elegido === "todos") return todos;
+    return [elegido === "actual" ? anioActual() : elegido];
+  }
+  return todos.filter((anio) => rangos.every(([campo, desde, hasta]) => {
+    // Los ficheros van por año de publicación; las demás fases caen antes o después
+    const antes = campo === "f_publicacion" || campo === "f_previo" ? 0 : 3;
+    const despues = campo === "f_previo" ? 2 : 0;
+    return (!desde || anio >= desde.slice(0, 4) - antes) &&
+      (!hasta || anio <= Number(hasta.slice(0, 4)) + despues);
+  }));
+}
+
+function anioActual() {
+  const actual = hoy.slice(0, 4);
+  return actual in indice.anios ? actual : Object.keys(indice.anios).sort().pop();
+}
+
+// Devuelve los registros ya descargados de esos años y pide los que falten
+function reunir(anios, clase) {
+  let lista = [];
+  let completo = true;
+  for (const anio of anios) {
+    if (!indice.anios[anio]?.[clase]) continue;
+    const nombre = `${anio}-${clase}.json`;
+    if (ficheros.get(nombre)) {
+      lista = lista.concat(ficheros.get(nombre));
+      continue;
+    }
+    completo = false;
+    if (ficheros.has(nombre)) continue;
+    ficheros.set(nombre, null);
+    descargar(nombre)
+      .then((datos) => {
+        ficheros.set(nombre, preparar(datos.licitaciones));
+        pintar();
+      })
+      .catch((error) => {
+        console.error(error);
+        ficheros.delete(nombre);
+        $("resumen").textContent = "No se pudieron cargar los datos.";
+      });
+  }
+  return [lista, completo];
+}
+
 function pintar() {
   const palabras = normalizar($("buscar").value).split(/\s+/).filter(Boolean);
   const tipo = $("tipo").value;
@@ -104,9 +154,14 @@ function pintar() {
     .map((campo) => [campo, $(`${campo}-desde`).value, $(`${campo}-hasta`).value])
     .filter(([, desde, hasta]) => desde || hasta);
   const activos = new Set([...document.querySelectorAll("#estados input:checked")].map((i) => i.value));
+  const anios = aniosElegidos(rangos);
+  $("anio").disabled = rangos.length > 0;
+  const [abiertas, listas] = reunir(anios, "abiertas");
+  const pedirCerradas = CERRADOS.some((c) => activos.has(c));
+  const [cerradas, completas] = pedirCerradas ? reunir(anios, "cerradas") : [[], false];
   const cuentas = {};
   const visibles = [];
-  for (const r of registros) {
+  for (const r of abiertas.concat(cerradas)) {
     if (tipo && r.tipo !== tipo) continue;
     if (minimo != null && !(r.importe >= minimo)) continue;
     if (maximo != null && !(r.importe != null && r.importe <= maximo)) continue;
@@ -119,12 +174,14 @@ function pintar() {
   grupo.clearLayers();
   grupo.addLayers(visibles.filter((r) => r.lat != null).map((r) => r.marcador));
   for (const codigo of Object.keys(ESTADOS)) {
-    const sinCargar = !cerradas && CERRADOS.includes(codigo);
+    const sinCargar = !completas && CERRADOS.includes(codigo);
     $(`n-${codigo}`).textContent = sinCargar ? "–" : cuentas[codigo] || 0;
   }
-  if (!cerradas && CERRADOS.some((c) => activos.has(c))) cargarCerradas();
   const sinSitio = visibles.filter((r) => r.lat == null).length;
-  $("resumen").textContent = `${visibles.length - sinSitio} en el mapa` +
+  const cargando = !listas || (pedirCerradas && !completas);
+  const periodo = anios.length === 1 ? `publicadas en ${anios[0]}` : `${anios.length} años`;
+  $("resumen").textContent = cargando ? "Cargando…" :
+    `${visibles.length - sinSitio} en el mapa (${periodo})` +
     (sinSitio ? ` · ${sinSitio} sin ubicación` : "");
 }
 
@@ -149,27 +206,20 @@ function descargar(fichero) {
   });
 }
 
-function cargarCerradas() {
-  cerradas ??= descargar("cerradas.json")
-    .then((datos) => {
-      registros = registros.concat(preparar(datos.licitaciones));
-      pintar();
-    })
-    .catch((error) => {
-      console.error(error);
-      cerradas = null;
-    });
-}
-
-descargar("licitaciones.json")
+descargar("indice.json")
   .then((datos) => {
-    registros = preparar(datos.licitaciones);
-    for (const id of ["buscar", "tipo", "importe-min", "importe-max", "fechas", "estados"]) {
+    indice = datos;
+    $("anio").add(new Option(`Año en curso (${anioActual()})`, "actual"));
+    for (const anio of Object.keys(indice.anios).sort().reverse()) {
+      if (anio !== anioActual()) $("anio").add(new Option(anio, anio));
+    }
+    $("anio").add(new Option("Todos los años", "todos"));
+    for (const id of ["buscar", "anio", "tipo", "importe-min", "importe-max", "fechas", "estados"]) {
       $(id).addEventListener("input", pintar);
     }
     $("limpiar").addEventListener("click", () => {
       for (const campo of document.querySelectorAll("aside input:not([type=checkbox]), aside select")) {
-        campo.value = "";
+        campo.value = campo.id === "anio" ? "actual" : "";
       }
       for (const [codigo, [, , activo]] of Object.entries(ESTADOS)) casilla(codigo).checked = activo;
       pintar();

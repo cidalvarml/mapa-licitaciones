@@ -16,12 +16,15 @@ dirección de obra, ingeniería y arquitectura) publicadas en España, con su es
 3. `.github/workflows/actualizar.yml` lo ejecuta cada día y publica `web/` en GitHub Pages.
 
 La primera ejecución carga los últimos 45 días y puede tardar bastante. Las siguientes solo
-leen las novedades. Los expedientes se conservan 400 días desde su último cambio.
+leen las novedades.
 
 Para cargar el historial, ejecutar el flujo *Actualizar mapa* desde *Actions* indicando los
 meses (o `python scripts/actualizar.py --historico 13` en local).
 
 ## Filtros del mapa
+
+Los datos se guardan en un fichero por año de publicación y no se borran. El mapa muestra el
+año en curso; los demás se descargan al elegirlos o al filtrar por fechas.
 
 Texto, estado, tipo, presupuesto entre dos cifras y fechas entre dos días para el anuncio previo,
 la publicación, el fin de plazo, la adjudicación y la formalización.

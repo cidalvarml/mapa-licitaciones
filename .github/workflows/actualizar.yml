@@ -42,15 +42,11 @@ jobs:
         run: |
           if git ls-remote --exit-code --heads origin data; then
             git fetch --depth 1 origin data
-            mkdir -p web/data
-            git show FETCH_HEAD:licitaciones.json > web/data/licitaciones.json
-            if git cat-file -e FETCH_HEAD:cerradas.json; then
-              git show FETCH_HEAD:cerradas.json > web/data/cerradas.json
-            fi
-            if git cat-file -e FETCH_HEAD:direcciones.json; then
-              mkdir -p .cache
-              git show FETCH_HEAD:direcciones.json > .cache/direcciones.json
-            fi
+            mkdir -p web/data .cache
+            git archive FETCH_HEAD | tar -x -C web/data
+            for f in direcciones.json tareas.json; do
+              if [ -f "web/data/$f" ]; then mv "web/data/$f" .cache/; fi
+            done
           fi
 
       - name: Descargar licitaciones
@@ -64,7 +60,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/data"
           cp web/data/*.json "$RUNNER_TEMP/data/"
-          cp .cache/direcciones.json "$RUNNER_TEMP/data/" 2>/dev/null || true
+          cp .cache/direcciones.json .cache/tareas.json "$RUNNER_TEMP/data/"
           cd "$RUNNER_TEMP/data"
           git init -q
           git config user.name "github-actions[bot]"

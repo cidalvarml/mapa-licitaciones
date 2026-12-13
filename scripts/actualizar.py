@@ -2,7 +2,7 @@
 
 Solo usa la biblioteca estándar. Uso:
     python scripts/actualizar.py [--dias 45] [--max-paginas 400] [--historico 13]
-                                 [--minutos-direcciones 20]
+                                 [--minutos-direcciones 20] [--minutos-historico 270]
 """
 import argparse
 import io
@@ -22,10 +22,11 @@ from lugares import PROVINCIA_NUTS, SEDE_MUNI, Geocodificador, corregir_coordena
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "web" / "data"
-ABIERTAS = DATOS / "licitaciones.json"
-CERRADAS = DATOS / "cerradas.json"
+INDICE = DATOS / "indice.json"
 CACHE = RAIZ / ".cache"
 CACHE_DIRECCIONES = CACHE / "direcciones.json"
+# Datos para buscar direcciones; van aparte para que el navegador no los descargue
+TAREAS = CACHE / "tareas.json"
 POSTALES_URL = "https://download.geonames.org/export/zip/ES.zip"
 LOCALIDADES_URL = "https://download.geonames.org/export/dump/ES.zip"
 BASE = "https://contrataciondelestado.es/sindicacion/"
@@ -37,8 +38,6 @@ FUENTES = {
 }
 # Arquitectura, ingeniería, urbanismo y servicios relacionados con la construcción
 CPV_TECNICOS = ("710", "712", "713", "714", "715")
-# Días sin novedades tras los que un expediente sale del mapa
-CONSERVAR_DIAS = 400
 ESTADOS_CERRADOS = ("ADJ", "RES", "ANUL")
 
 def local(elem):
@@ -201,8 +200,10 @@ def fecha(iso):
     return datetime.fromisoformat(iso.replace("Z", "+00:00"))
 
 
-def vigente(registro, ahora):
-    return fecha(registro["actualizado"]) >= ahora - timedelta(days=CONSERVAR_DIAS)
+def anio(registro):
+    """Año del fichero en que se guarda: el de publicación y, si no consta, el más cercano."""
+    return (registro.get("f_publicacion") or registro.get("f_previo")
+            or registro.get("f_adjudicacion") or registro["actualizado"])[:4]
 
 
 def aplicar_pagina(contenido, registros, borrados, geo, reescribir=False):
@@ -257,11 +258,20 @@ def meses_hasta(ahora, cuantos):
     return [f"{m // 12}{m % 12 + 1:02d}" for m in range(total - cuantos + 1, total + 1)]
 
 
-def cargar_historico(meses, ahora, registros, borrados, marcas, geo):
-    """Procesa los ficheros mensuales. Devuelve la lista de errores."""
-    errores = []
-    for mes in meses_hasta(ahora, meses):
+def cargar_historico(meses, ahora, registros, borrados, marcas, cargados, geo, minutos):
+    """Procesa los ficheros mensuales que falten. Devuelve True si no queda ninguno."""
+    fin = time.time() + minutos * 60
+    completo = True
+    lista = meses_hasta(ahora, meses)
+    for mes in lista:
         for nombre, url in FUENTES.items():
+            clave = f"{nombre} {mes}"
+            if clave in cargados and mes != lista[-1]:
+                continue
+            if time.time() > fin:  # lo que falte queda para la siguiente ejecución
+                print("AVISO: sin tiempo para", clave, flush=True)
+                completo = False
+                continue
             comprimido = url.replace(".atom", f"_{mes}.zip")
             try:
                 with tempfile.TemporaryFile() as temporal:
@@ -275,27 +285,58 @@ def cargar_historico(meses, ahora, registros, borrados, marcas, geo):
                             previa = marcas.get(nombre)
                             if maxima and (not previa or maxima > fecha(previa)):
                                 marcas[nombre] = maxima.isoformat()
+                cargados.add(clave)
                 print(f"[{nombre}] {mes}: {len(registros)} registros", flush=True)
             except (OSError, zipfile.BadZipFile, ET.ParseError) as error:
-                errores.append(f"{nombre} {mes}: {error}")
-                print("AVISO:", errores[-1], flush=True)
-    return errores
+                completo = False
+                print(f"AVISO: falta por cargar {clave}: {error}", flush=True)
+    return completo
+
+
+def leer_json(fichero, defecto):
+    return json.loads(fichero.read_text(encoding="utf-8")) if fichero.exists() else defecto
 
 
 def leer_datos():
-    """Une los dos ficheros guardados en un único diccionario por identificador."""
+    """Une los ficheros guardados en un único diccionario por identificador."""
     registros, meta = {}, {}
-    for fichero in (CERRADAS, ABIERTAS):
-        if fichero.exists():
-            datos = json.loads(fichero.read_text(encoding="utf-8"))
-            meta.update({k: v for k, v in datos.items() if k != "licitaciones"})
-            registros.update({r.pop("id"): r for r in datos["licitaciones"]})
+    for fichero in sorted(DATOS.glob("*.json")):
+        datos = leer_json(fichero, {})
+        if "licitaciones" not in datos:
+            continue
+        meta.update({k: v for k, v in datos.items() if k != "licitaciones"})
+        registros.update({r.pop("id"): r for r in datos["licitaciones"]})
+    meta.update(leer_json(INDICE, {}))
+    for clave, tareas in leer_json(TAREAS, {}).items():
+        if clave in registros:
+            registros[clave].setdefault("_geo", tareas)
     return registros, meta
 
 
 def guardar(fichero, datos):
+    fichero.parent.mkdir(parents=True, exist_ok=True)
     fichero.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")),
                        encoding="utf-8")
+
+
+def guardar_datos(lista, cabecera):
+    """Un fichero por año y estado, más un índice. Las tareas de direcciones van aparte."""
+    tareas, grupos = {}, defaultdict(list)
+    for registro in lista:
+        registro = dict(registro)
+        if "_geo" in registro:
+            tareas[registro["id"]] = registro.pop("_geo")
+        cerrada = registro["estado"] in ESTADOS_CERRADOS
+        grupos[anio(registro), "cerradas" if cerrada else "abiertas"].append(registro)
+    DATOS.mkdir(parents=True, exist_ok=True)
+    for viejo in DATOS.glob("*.json"):
+        viejo.unlink()
+    anios = {}
+    for (cual, clase), registros in sorted(grupos.items()):
+        guardar(DATOS / f"{cual}-{clase}.json", {"licitaciones": registros})
+        anios.setdefault(cual, {})[clase] = len(registros)
+    guardar(INDICE, {**cabecera, "anios": anios})
+    guardar(TAREAS, tareas)
 
 
 def main():
@@ -306,21 +347,22 @@ def main():
                         help="tiempo máximo para buscar direcciones exactas en CartoCiudad")
     parser.add_argument("--historico", type=int, default=0,
                         help="meses a reconstruir desde los ficheros mensuales, una sola vez")
+    parser.add_argument("--minutos-historico", type=float, default=270,
+                        help="tiempo máximo para la carga de ficheros mensuales")
     args = parser.parse_args()
 
     registros, meta = leer_datos()
     marcas = meta.get("marcas", {})
     historico = meta.get("historico", 0)
+    cargados = set(meta.get("cargados", []))
     borrados, errores = {}, []
     ahora = datetime.now(timezone.utc)
     geo = cargar_geocodificador()
 
     if args.historico > historico:
-        fallos = cargar_historico(args.historico, ahora, registros, borrados, marcas, geo)
-        if not fallos:
+        if cargar_historico(args.historico, ahora, registros, borrados, marcas, cargados, geo,
+                            args.minutos_historico):
             historico = args.historico
-        for fallo in fallos:
-            print("AVISO: falta por cargar:", fallo)
 
     for nombre, url in FUENTES.items():
         if nombre in marcas:  # un día de solape por si hubo publicaciones tardías
@@ -344,7 +386,7 @@ def main():
     for clave, cuando in borrados.items():
         if clave in registros and cuando >= fecha(registros[clave]["actualizado"]):
             del registros[clave]
-    lista = [{"id": k, **v} for k, v in registros.items() if vigente(v, ahora)]
+    lista = [{"id": k, **v} for k, v in registros.items()]
 
     cache = (json.loads(CACHE_DIRECCIONES.read_text(encoding="utf-8"))
              if CACHE_DIRECCIONES.exists() else {})
@@ -359,12 +401,8 @@ def main():
     print("Direcciones exactas:", resumen)
     lista.sort(key=lambda r: fecha(r["actualizado"]), reverse=True)
 
-    DATOS.mkdir(parents=True, exist_ok=True)
-    cabecera = {"generado": ahora.isoformat(), "marcas": marcas, "historico": historico}
-    cerradas = [r for r in lista if r["estado"] in ESTADOS_CERRADOS]
-    abiertas = [r for r in lista if r["estado"] not in ESTADOS_CERRADOS]
-    guardar(CERRADAS, {"licitaciones": cerradas})
-    guardar(ABIERTAS, {**cabecera, "licitaciones": abiertas})
+    guardar_datos(lista, {"generado": ahora.isoformat(), "marcas": marcas,
+                          "historico": historico, "cargados": sorted(cargados)})
     sin_punto = sum(r["lat"] is None for r in lista)
     print(f"{len(lista)} licitaciones guardadas ({sin_punto} sin ubicación)")
     for error in errores:
