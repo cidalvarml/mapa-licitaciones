@@ -182,11 +182,21 @@ class Geocodificador:
             if f[7] != "ADM3" or not f[12]:
                 continue
             ine, nombres = f[12], [normalizar(n) for n in f[1].split("/")]
-            # El pueblo que da nombre al municipio; si no, el más poblado; si no, su centro
-            candidatos_ = [p for p in pueblos[ine] if p[1] & set(nombres)] or [
-                p for p in pueblos[ine] if p[0]]
-            punto = (max(candidatos_, key=lambda p: p[0])[2] if candidatos_
-                     else (float(f[4]), float(f[5])))
+            oficial = (float(f[4]), float(f[5]))
+
+            def lejania(pueblo):
+                return ((pueblo[2][0] - oficial[0]) ** 2 + (pueblo[2][1] - oficial[1]) ** 2) ** 0.5
+
+            # El pueblo que da nombre al municipio (el más céntrico si hay varios); si no,
+            # el más poblado, salvo que caiga lejos (unos 15 km) y el dato sea dudoso
+            homonimos = [p for p in pueblos[ine] if p[1] & set(nombres)]
+            poblado = max((p for p in pueblos[ine] if p[0]), key=lambda p: p[0], default=None)
+            if homonimos:
+                punto = min(homonimos, key=lejania)[2]
+            elif poblado and lejania(poblado) < 0.15:
+                punto = poblado[2]
+            else:
+                punto = oficial
             for nombre in nombres:
                 # El código del INE empieza por el de la provincia
                 self.municipios[nombre][ine[:2]] = punto
