@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa de licitaciones de obras y servicios técnicos</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside>
+    <h1>Licitaciones públicas</h1>
+    <p class="sub">Obras y servicios técnicos en España</p>
+    <input id="buscar" type="search" placeholder="Buscar título, organismo o lugar" aria-label="Buscar">
+    <fieldset>
+      <legend>Estado</legend>
+      <div id="estados"></div>
+    </fieldset>
+    <label>Tipo
+      <select id="tipo">
+        <option value="">Obras y servicios técnicos</option>
+        <option value="obras">Solo obras</option>
+        <option value="tecnicos">Solo servicios técnicos</option>
+      </select>
+    </label>
+    <label>Presupuesto mínimo (€, sin impuestos)
+      <input id="importe" type="number" min="0" step="10000" placeholder="0">
+    </label>
+    <p id="resumen" role="status">Cargando…</p>
+    <p class="nota">Ubicación aproximada: centro del municipio o, si no consta, de la provincia o comunidad.
+      Fuente: Plataforma de Contratación del Sector Público. Coordenadas: GeoNames (CC BY 4.0).</p>
+  </aside>
+  <main id="mapa"></main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
