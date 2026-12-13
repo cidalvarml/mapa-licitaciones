@@ -2,6 +2,7 @@
 
 Solo usa la biblioteca estándar. Uso:
     python scripts/actualizar.py [--dias 45] [--max-paginas 400] [--historico 13]
+                                 [--minutos-direcciones 20]
 """
 import argparse
 import io
@@ -16,13 +17,15 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from lugares import Geocodificador, corregir_coordenadas
+import direcciones
+from lugares import PROVINCIA_NUTS, SEDE_MUNI, Geocodificador, corregir_coordenadas
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "web" / "data"
 ABIERTAS = DATOS / "licitaciones.json"
 CERRADAS = DATOS / "cerradas.json"
 CACHE = RAIZ / ".cache"
+CACHE_DIRECCIONES = CACHE / "direcciones.json"
 POSTALES_URL = "https://download.geonames.org/export/zip/ES.zip"
 LOCALIDADES_URL = "https://download.geonames.org/export/dump/ES.zip"
 BASE = "https://contrataciondelestado.es/sindicacion/"
@@ -121,6 +124,30 @@ def fechas_de_fases(carpeta):
     return {k: v for k, v in fases.items() if v}
 
 
+def tareas_de_direccion(titulo, punto, prov, geo, linea_obra, linea_sede):
+    """Datos para buscar después la dirección exacta (ver direcciones.py), o None."""
+    if not punto:
+        return None
+    ine = punto[3]
+    en_sede = punto[2] == SEDE_MUNI
+    g = {}
+    if ine and not en_sede:  # municipio de la obra conocido: su calle o su dirección
+        calle = direcciones.extraer_calle(titulo)
+        if calle:
+            g["c"] = calle
+        if linea_obra:
+            g["d"] = linea_obra
+    if ine and en_sede and linea_sede:
+        g["s"] = linea_sede
+    if g:
+        g["i"], g["m"] = ine, geo.nombre_ine.get(ine, "")
+    provincias = {ine[:2]} if ine and not en_sede else ({prov} if prov else set())
+    carretera = direcciones.extraer_pk(titulo)
+    if carretera and provincias:
+        g["k"], g["p"] = carretera, sorted(provincias)
+    return g or None
+
+
 def leer_entrada(entrada, geo):
     carpeta = ruta(entrada, "ContractFolderStatus")
     proyecto = ruta(carpeta, "ProcurementProject")
@@ -141,8 +168,13 @@ def leer_entrada(entrada, geo):
                       if l is not None and ruta(l, "RealizedLocation") is not None), None)
     nuts = texto(lugar, "CountrySubentityCode")
     organo = ruta(carpeta, "LocatedContractingParty/Party")
-    punto = geo.situar(texto(entrada, "title"), nuts, direccion(ruta(lugar, "Address")),
-                       direccion(ruta(organo, "PostalAddress")))
+    titulo = texto(entrada, "title")
+    sitio_obra, sede = ruta(lugar, "Address"), ruta(organo, "PostalAddress")
+    punto = geo.situar(titulo, nuts, direccion(sitio_obra), direccion(sede),
+                       texto(organo, "PartyName/Name"))
+    tareas = tareas_de_direccion(titulo, punto, PROVINCIA_NUTS.get(nuts), geo,
+                                 texto(sitio_obra, "AddressLine/Line"),
+                                 texto(sede, "AddressLine/Line"))
     enlace = ruta(entrada, "link")
     importe = (texto(proyecto, "BudgetAmount/TaxExclusiveAmount")
                or texto(proyecto, "BudgetAmount/EstimatedOverallContractAmount"))
@@ -160,6 +192,7 @@ def leer_entrada(entrada, geo):
         "lat": round(punto[0], 5) if punto else None,
         "lon": round(punto[1], 5) if punto else None,
         "precision": punto[2] if punto else None,
+        **({"_geo": tareas} if tareas else {}),
         **fechas_de_fases(carpeta),
     }
 
@@ -269,6 +302,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dias", type=int, default=45, help="días a cargar la primera vez")
     parser.add_argument("--max-paginas", type=int, default=400, help="tope por fuente")
+    parser.add_argument("--minutos-direcciones", type=float, default=20,
+                        help="tiempo máximo para buscar direcciones exactas en CartoCiudad")
     parser.add_argument("--historico", type=int, default=0,
                         help="meses a reconstruir desde los ficheros mensuales, una sola vez")
     args = parser.parse_args()
@@ -310,6 +345,18 @@ def main():
         if clave in registros and cuando >= fecha(registros[clave]["actualizado"]):
             del registros[clave]
     lista = [{"id": k, **v} for k, v in registros.items() if vigente(v, ahora)]
+
+    cache = (json.loads(CACHE_DIRECCIONES.read_text(encoding="utf-8"))
+             if CACHE_DIRECCIONES.exists() else {})
+    # Primero las abiertas y, dentro de cada grupo, las más recientes
+    lista.sort(key=lambda r: r["actualizado"], reverse=True)
+    orden = {id(r): i for i, r in enumerate(lista)}
+    resumen = direcciones.precisar(
+        lista, cache, args.minutos_direcciones * 60,
+        lambda r: (r["estado"] in ESTADOS_CERRADOS, orden[id(r)]))
+    CACHE.mkdir(exist_ok=True)
+    CACHE_DIRECCIONES.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    print("Direcciones exactas:", resumen)
     lista.sort(key=lambda r: fecha(r["actualizado"]), reverse=True)
 
     DATOS.mkdir(parents=True, exist_ok=True)

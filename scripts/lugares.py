@@ -144,14 +144,32 @@ def corregir_coordenadas(filas, volcado):
         yield [*f[:7], municipio, ine, *punto, *f[11:]] if punto else f
 
 
+MUNI_TITULO = "centro del municipio (según el título)"
+MUNI_OBRA = "centro del municipio (lugar de ejecución declarado)"
+MUNI_AYUNTAMIENTO = "centro del municipio (ayuntamiento que contrata)"
+SEDE_MUNI = "sede del organismo (centro de su municipio)"
+PROV_TITULO = "centro de la provincia (según el título)"
+PROVINCIA = "centro de la provincia"
+COMUNIDAD = "centro de la comunidad autónoma"
+# Órganos de un ayuntamiento: la obra es de ese municipio
+AYUNTAMIENTO = re.compile(r"(?i)\b(ayuntamiento|ajuntament|concello|udala|alcald[ií]a)\b")
+
+
 class Geocodificador:
     def __init__(self, filas):
         cp, lugar, municipio = defaultdict(list), defaultdict(list), defaultdict(list)
         provincia = defaultdict(list)
         cabecera = defaultdict(list)  # filas cuya localidad da nombre al municipio
+        self.lugar_ine, self.nombre_ine, ines_cp = {}, {}, defaultdict(set)
         for f in filas:
             codigo, punto, prov = f[1], (float(f[9]), float(f[10])), f[1][:2]
             cp[codigo].append(punto)
+            ines_cp[codigo].add(f[8])
+            self.nombre_ine.setdefault(f[8], f[7].split("/")[0])
+            for nombre in {f[2], f[7]}:
+                for variante in nombre.split("/"):
+                    if variante:
+                        self.lugar_ine[(prov, normalizar(variante))] = f[8]
             provincia[prov].append(punto)
             for nombre in {f[2], f[7]}:  # localidad y municipio
                 for variante in nombre.split("/"):
@@ -164,6 +182,7 @@ class Geocodificador:
                     if normalizar(variante) in localidades:
                         cabecera[(normalizar(variante), prov)].append(punto)
         self.cp = {k: centro(v) for k, v in cp.items()}
+        self.cp_ine = {k: next(iter(v)) for k, v in ines_cp.items() if len(v) == 1}
         self.lugar = {k: centro(v) for k, v in lugar.items()}
         self.lugar.update({(p, n): centro(v) for (n, p), v in cabecera.items()})
         self.provincia = {k: centro(v) for k, v in provincia.items()}
@@ -197,10 +216,12 @@ class Geocodificador:
                 punto = poblado[2]
             else:
                 punto = oficial
+            self.nombre_ine[ine] = f[1].split("/")[0]
             for nombre in nombres:
                 # El código del INE empieza por el de la provincia
                 self.municipios[nombre][ine[:2]] = punto
                 self.lugar[(ine[:2], nombre)] = punto
+                self.lugar_ine[(ine[:2], nombre)] = ine
 
     def _buscar(self, marca, titulo):
         """Recorre los topónimos que siguen a cada aparición de la marca."""
@@ -210,7 +231,7 @@ class Geocodificador:
                 yield nombre, anterior
 
     def _del_titulo(self, titulo, prov_declarada):
-        """Devuelve (punto, precisión) si el título nombra un lugar fiable."""
+        """Devuelve (punto, "municipio" | "provincia", código INE) si el título nombra un lugar."""
         if titulo.isupper():  # los títulos en mayúsculas se tratan como nombres propios
             titulo = titulo.title()
         parentesis = [normalizar(t) for t in PARENTESIS.findall(titulo)]
@@ -225,77 +246,96 @@ class Geocodificador:
                 return None
             for preferida in (prov, prov_declarada):
                 if preferida in opciones:
-                    return opciones[preferida]
+                    return opciones[preferida], "municipio", self.lugar_ine.get((preferida, nombre))
             # Cambiar de provincia sin más pistas solo si la declarada es Madrid o ninguna
             if (unico_vale and prov is None and prov_declarada in (None, "28")
                     and len(opciones) == 1):
-                return next(iter(opciones.values()))
+                (unica, punto), = opciones.items()
+                return punto, "municipio", self.lugar_ine.get((unica, nombre))
             return None
 
         for m in PARENTESIS.finditer(titulo):
             if normalizar(m.group(1)) in PROVINCIAS:
                 for nombre in finales(titulo[:m.start()]):
-                    punto = municipio(nombre, False)
-                    if punto:
-                        return punto, "municipio, según el título"
+                    hallado = municipio(nombre, False)
+                    if hallado:
+                        return hallado
         for marca in (MARCAS_MUNICIPIO, MARCA_EN):
             for nombre, _ in self._buscar(marca, titulo):
-                punto = municipio(nombre, True)
-                if punto:
-                    return punto, "municipio, según el título"
+                hallado = municipio(nombre, True)
+                if hallado:
+                    return hallado
         for nombre in parentesis:
-            punto = None if nombre in PROVINCIAS else municipio(nombre, prov is None)
-            if punto:
-                return punto, "municipio, según el título"
+            hallado = None if nombre in PROVINCIAS else municipio(nombre, prov is None)
+            if hallado:
+                return hallado
         # Un simple "de X" solo vale dentro de la provincia ya conocida
         for nombre, anterior in self._buscar(MARCA_DE, titulo):
             opciones = self.municipios.get(nombre, {})
             en_provincia = prov or prov_declarada
             if (en_provincia in opciones and not anterior & NO_ES_LUGAR
                     and nombre not in AMBIGUOS and nombre not in PROVINCIAS):
-                return opciones[en_provincia], "municipio, según el título"
+                return (opciones[en_provincia], "municipio",
+                        self.lugar_ine.get((en_provincia, nombre)))
 
         if prov is None:
             prov = next((PROVINCIAS[n] for n, _ in self._buscar(MARCA_EN, titulo)
                          if n in PROVINCIAS), None)
         # Si la provincia del título coincide con la declarada, las direcciones afinan más
         if prov and prov != prov_declarada and prov in self.provincia:
-            return self.provincia[prov], "provincia, según el título"
+            return self.provincia[prov], "provincia", None
         return None
 
     def _direccion(self, direccion, prov):
-        """Punto de una dirección (código postal, ciudad) si cae en la provincia indicada."""
+        """(punto, código INE) de una dirección (código postal, ciudad) dentro de la provincia."""
         codigo, ciudad = direccion
         en_provincia = codigo in self.cp and (prov is None or codigo[:2] == prov)
         provincia = prov or (codigo[:2] if en_provincia else None)
-        punto = self.lugar.get((provincia, normalizar(ciudad)))
-        if punto:
-            return punto
-        return self.cp[codigo] if en_provincia else None
+        clave = (provincia, normalizar(ciudad))
+        if clave in self.lugar:
+            return self.lugar[clave], self.lugar_ine.get(clave)
+        if en_provincia:
+            return self.cp[codigo], self.cp_ine.get(codigo)
+        return None
 
-    def situar(self, titulo, nuts, obra, organo):
-        """Devuelve (lat, lon, precisión) o None. `obra` y `organo` son (código postal, ciudad)."""
+    def situar(self, titulo, nuts, obra, organo, organismo=""):
+        """Devuelve (lat, lon, precisión, código INE del municipio) o None.
+
+        Orden: municipio que nombra el título; municipio del lugar de ejecución declarado;
+        municipio del ayuntamiento que contrata; sede del organismo; provincia; comunidad.
+        `obra` y `organo` son (código postal, ciudad).
+        """
         prov = PROVINCIA_NUTS.get(nuts)
         hallado = self._del_titulo(titulo, prov)
-        if hallado:
-            return (*hallado[0], hallado[1])
+        if hallado and hallado[1] == "municipio":
+            return (*hallado[0], MUNI_TITULO, hallado[2])
         # Con solo comunidad autónoma, las provincias posibles son las de ese prefijo
         posibles = {v for k, v in PROVINCIA_NUTS.items() if nuts and k.startswith(nuts)}
-        for direccion, precision in ((obra, "municipio"), (organo, "sede del organismo")):
+
+        def en_zona(direccion):
             candidata = prov
             if candidata is None:
                 candidata = direccion[0][:2] or None
                 if posibles and candidata not in posibles:
-                    continue
-            punto = self._direccion(direccion, candidata)
-            if punto:
-                return (*punto, precision)
+                    return None
+            return self._direccion(direccion, candidata)
+
+        encontrado = en_zona(obra)
+        if encontrado:
+            return (*encontrado[0], MUNI_OBRA, encontrado[1])
+        if hallado:
+            return (*hallado[0], PROV_TITULO, None)
+        encontrado = en_zona(organo)
+        if encontrado:
+            if AYUNTAMIENTO.search(organismo):
+                return (*encontrado[0], MUNI_AYUNTAMIENTO, encontrado[1])
+            return (*encontrado[0], SEDE_MUNI, encontrado[1])
         if nuts in ISLAS:
-            return (*ISLAS[nuts], "provincia")
+            return (*ISLAS[nuts], PROVINCIA, None)
         if prov in self.provincia:
-            return (*self.provincia[prov], "provincia")
+            return (*self.provincia[prov], PROVINCIA, None)
         if len(nuts) > 2 and posibles:
             centros = [self.provincia[p] for p in posibles if p in self.provincia]
             if centros:
-                return (*centro(centros), "comunidad")
+                return (*centro(centros), COMUNIDAD, None)
         return None

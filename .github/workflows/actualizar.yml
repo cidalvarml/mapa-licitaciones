@@ -47,12 +47,16 @@ jobs:
             if git cat-file -e FETCH_HEAD:cerradas.json; then
               git show FETCH_HEAD:cerradas.json > web/data/cerradas.json
             fi
+            if git cat-file -e FETCH_HEAD:direcciones.json; then
+              mkdir -p .cache
+              git show FETCH_HEAD:direcciones.json > .cache/direcciones.json
+            fi
           fi
 
       - name: Descargar licitaciones
         env:
           HISTORICO: ${{ (github.event.schedule == '0 22 13 12 *' || github.event.schedule == '0 1 14 12 *') && '13' || inputs.historico || '0' }}
-        run: python scripts/actualizar.py --historico "$HISTORICO"
+        run: python scripts/actualizar.py --historico "$HISTORICO" --minutos-direcciones 60
 
       - name: Guardar datos
         env:
@@ -60,6 +64,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/data"
           cp web/data/*.json "$RUNNER_TEMP/data/"
+          cp .cache/direcciones.json "$RUNNER_TEMP/data/" 2>/dev/null || true
           cd "$RUNNER_TEMP/data"
           git init -q
           git config user.name "github-actions[bot]"

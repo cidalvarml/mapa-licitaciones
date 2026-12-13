@@ -29,7 +29,7 @@ class Situar(unittest.TestCase):
         return GEO.situar(titulo, nuts, NADA, organo)
 
     def test_el_titulo_manda_sobre_la_sede_en_madrid(self):
-        lat, lon, precision = self.situar("Redacción del proyecto de un centro cívico en Ronda")
+        lat, lon, precision, _ = self.situar("Redacción del proyecto de un centro cívico en Ronda")
         self.assertEqual((lat, lon), (36.74, -5.17))
         self.assertIn("título", precision)
 
@@ -38,7 +38,7 @@ class Situar(unittest.TestCase):
 
     def test_provincia_sin_municipio(self):
         precision = self.situar("Estudio de viabilidad en la provincia de Cádiz")[2]
-        self.assertEqual(precision, "provincia, según el título")
+        self.assertEqual(precision, "centro de la provincia (según el título)")
 
     def test_no_recorta_nombres_compuestos(self):
         punto = self.situar("Mejora del camino en Cortes de Pallás", "ES523")
@@ -46,10 +46,15 @@ class Situar(unittest.TestCase):
 
     def test_una_calle_no_es_un_municipio(self):
         punto = self.situar("Reforma del local de la calle de Ronda")
-        self.assertEqual(punto[2], "sede del organismo")
+        self.assertEqual(punto[2], "sede del organismo (centro de su municipio)")
 
     def test_sin_lugar_en_el_titulo_queda_la_sede(self):
-        self.assertEqual(self.situar("Redacción de estudios de viabilidad")[2], "sede del organismo")
+        self.assertEqual(self.situar("Redacción de estudios de viabilidad")[2],
+                         "sede del organismo (centro de su municipio)")
+
+    def test_ayuntamiento_que_contrata_da_el_municipio(self):
+        punto = GEO.situar("Reforma del parque", "ES300", NADA, MADRID, "Pleno del Ayuntamiento de Madrid")
+        self.assertEqual(punto[2], "centro del municipio (ayuntamiento que contrata)")
 
 
 class CodigoCompartido(unittest.TestCase):

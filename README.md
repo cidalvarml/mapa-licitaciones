@@ -36,8 +36,14 @@ Después, abrir <http://localhost:8765>.
 
 ## Límites
 
-- La ubicación es aproximada. Manda el lugar que nombre el título; si no nombra ninguno, el
-  lugar de ejecución declarado (por nombre de pueblo; el código postal solo de reserva) y, en último caso, la sede del organismo (la ficha lo indica).
+- Orden de ubicación (la ficha indica cuál se usó):
+  1. Dirección exacta o punto kilométrico, buscados en CartoCiudad solo si coinciden sin dudas
+     (mismo municipio, tipo de vía, nombre y número).
+  2. Centro del municipio de la obra: el que nombra el título, el lugar de ejecución declarado o
+     el del ayuntamiento que contrata.
+  3. Sede del organismo, con su dirección exacta si se encuentra.
+  4. Centro de la provincia o comunidad (también cuando la sede está fuera de la provincia de la obra).
+- Las direcciones se buscan poco a poco (60 minutos por ejecución) y se guardan para no repetirlas.
 - No aparecen contratos menores ni expedientes sin actividad en el periodo cargado.
 - GitHub puede desactivar las tareas programadas de un repositorio público tras 60 días sin
   actividad; se reactivan desde la pestaña *Actions*.
