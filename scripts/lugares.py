@@ -106,36 +106,42 @@ def corregir_coordenadas(filas, volcado):
     """Sustituye las coordenadas de la tabla postal, a menudo estimadas, por las del pueblo.
 
     `filas` son las de la tabla de códigos postales y `volcado` las del listado de
-    localidades de GeoNames; ambas se cruzan por el código de municipio del INE.
+    localidades de GeoNames. La tabla postal atribuye algunos pueblos al municipio
+    equivocado, así que manda el nombre dentro de la provincia y, después, el código del INE.
     """
-    pueblos, mayor, municipal = {}, {}, {}
+    pueblos, en_provincia, mayor, municipal = {}, defaultdict(dict), {}, {}
     for f in volcado:
-        clase, codigo, ine = f[6], f[7], f[12]
+        clase, codigo, provincia, ine = f[6], f[7], f[11], f[12]
         if not ine:
             continue
         punto = (f[4], f[5])
         if codigo == "ADM3":
-            municipal[ine] = punto
+            municipal[ine] = (punto, f[1])
         elif clase == "P":
             habitantes = int(f[14] or 0)
-            for nombre in [f[1], *f[3].split(",")]:
-                clave = (ine, normalizar(nombre))
-                if habitantes >= pueblos.get(clave, (-1, None))[0]:
-                    pueblos[clave] = (habitantes, punto)
+            for nombre in {normalizar(n) for n in [f[1], *f[3].split(",")]}:
+                if habitantes >= pueblos.get((ine, nombre), (-1, None))[0]:
+                    pueblos[(ine, nombre)] = (habitantes, punto)
+                en_provincia[(provincia, nombre)][ine] = punto
             if habitantes > mayor.get(ine, (0, None))[0]:
                 mayor[ine] = (habitantes, punto)
 
-    def buscar(ine, nombres):
-        for nombre in nombres.split("/"):
-            if (ine, normalizar(nombre)) in pueblos:
-                return pueblos[(ine, normalizar(nombre))][1]
-        return None
-
     for f in filas:
-        localidad, municipio, ine = f[2], f[7], f[8]
-        punto = (buscar(ine, localidad) or buscar(ine, municipio)
-                 or mayor.get(ine, (0, None))[1] or municipal.get(ine))
-        yield [*f[:9], *punto, *f[11:]] if punto else f
+        localidad, provincia, municipio, ine = f[2], f[6], f[7], f[8]
+        nombres = [normalizar(n) for n in localidad.split("/")]
+        punto = next((pueblos[(ine, n)][1] for n in nombres if (ine, n) in pueblos), None)
+        if not punto:
+            # Un solo pueblo con ese nombre en la provincia: la tabla erró de municipio
+            opciones = next((en_provincia[(provincia, n)] for n in nombres
+                             if len(en_provincia.get((provincia, n), {})) == 1), None)
+            if opciones:
+                (ine, punto), = opciones.items()
+                municipio = municipal.get(ine, (None, municipio))[1]
+        if not punto:
+            punto = next((pueblos[(ine, normalizar(n))][1] for n in municipio.split("/")
+                          if (ine, normalizar(n)) in pueblos), None)
+            punto = punto or mayor.get(ine, (0, None))[1] or municipal.get(ine, (None,))[0]
+        yield [*f[:7], municipio, ine, *punto, *f[11:]] if punto else f
 
 
 class Geocodificador:
@@ -164,6 +170,27 @@ class Geocodificador:
         self.municipios = defaultdict(dict)
         for (nombre, prov), puntos in municipio.items():
             self.municipios[nombre][prov] = centro(cabecera.get((nombre, prov)) or puntos)
+
+    def fijar_municipios(self, volcado):
+        """Toma la posición de cada municipio del listado oficial, por encima de la tabla postal."""
+        pueblos = defaultdict(list)
+        for f in volcado:
+            if f[6] == "P" and f[12]:
+                nombres = {normalizar(n) for n in [f[1], *f[3].split(",")]}
+                pueblos[f[12]].append((int(f[14] or 0), nombres, (float(f[4]), float(f[5]))))
+        for f in volcado:
+            if f[7] != "ADM3" or not f[12]:
+                continue
+            ine, nombres = f[12], [normalizar(n) for n in f[1].split("/")]
+            # El pueblo que da nombre al municipio; si no, el más poblado; si no, su centro
+            candidatos_ = [p for p in pueblos[ine] if p[1] & set(nombres)] or [
+                p for p in pueblos[ine] if p[0]]
+            punto = (max(candidatos_, key=lambda p: p[0])[2] if candidatos_
+                     else (float(f[4]), float(f[5])))
+            for nombre in nombres:
+                # El código del INE empieza por el de la provincia
+                self.municipios[nombre][ine[:2]] = punto
+                self.lugar[(ine[:2], nombre)] = punto
 
     def _buscar(self, marca, titulo):
         """Recorre los topónimos que siguen a cada aparición de la marca."""

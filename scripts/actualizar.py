@@ -85,7 +85,9 @@ def leer_geonames(url, nombre):
 def cargar_geocodificador():
     postales = leer_geonames(POSTALES_URL, "ES.zip")
     localidades = leer_geonames(LOCALIDADES_URL, "localidades.zip")
-    return Geocodificador(list(corregir_coordenadas(postales, localidades)))
+    geo = Geocodificador(list(corregir_coordenadas(postales, localidades)))
+    geo.fijar_municipios(localidades)
+    return geo
 
 
 def direccion(elem):

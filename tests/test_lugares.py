@@ -72,6 +72,22 @@ class Coordenadas(unittest.TestCase):
         corregida = next(corregir_coordenadas([postal], [pueblo]))
         self.assertEqual(corregida[9:11], ["40.63", "-3.51"])
 
+    def test_corrige_un_municipio_mal_atribuido(self):
+        postal = fila("28189", "El Atazar", 40.93, -3.47)
+        postal[6], postal[8] = "M", "28107"
+        base = ["", "", "", "", "", "", "", "", "ES", "", "29", "M", "", "", "0"]
+
+        def lugar(nombre, lat, clase, codigo, ine):
+            f = list(base)
+            f[1], f[4], f[5], f[6], f[7], f[12], f[14] = nombre, lat, "-3.47", clase, codigo, ine, "100"
+            return f
+
+        volcado = [lugar("El Atazar", "40.932", "P", "PPL", "28016"),
+                   lugar("Atazar, El", "40.929", "A", "ADM3", "28016"),
+                   lugar("Patones", "40.86", "P", "PPL", "28107")]
+        corregida = next(corregir_coordenadas([postal], volcado))
+        self.assertEqual(corregida[7:10], ["Atazar, El", "28016", "40.932"])
+
 
 if __name__ == "__main__":
     unittest.main()
