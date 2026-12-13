@@ -19,6 +19,20 @@ const FASES = {
   f_formalizacion: "Formalización",
 };
 
+// Estudios previos a la obra, reconocidos por el título
+const PREVIOS = {
+  anteproyecto: /anteproyecto|avantprojecte|aurreproiektu/,
+  viabilidad: /(estudios?|analisis|estudi)\b.{0,30}\bviabili/,
+  ambiental: /impacto ambiental|evaluacion ambiental|documento ambiental|impacte ambiental|ambiental estrategic/,
+  informativo: /estudio informativo|estudio de alternativas|estudios? previos?/,
+};
+
+function esDelTipo(r, tipo) {
+  if (tipo in PREVIOS) return r.previos.includes(tipo);
+  if (tipo === "previos") return r.previos.length > 0;
+  return r.tipo === tipo;
+}
+
 const mapa = L.map("mapa").setView([39.8, -3.7], 6);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -162,7 +176,7 @@ function pintar() {
   const cuentas = {};
   const visibles = [];
   for (const r of abiertas.concat(cerradas)) {
-    if (tipo && r.tipo !== tipo) continue;
+    if (tipo && !esDelTipo(r, tipo)) continue;
     if (minimo != null && !(r.importe >= minimo)) continue;
     if (maximo != null && !(r.importe != null && r.importe <= maximo)) continue;
     if (!rangos.every(([campo, desde, hasta]) =>
@@ -189,6 +203,8 @@ function preparar(lista) {
     for (const r of lista) {
       r.estadoReal = estadoReal(r);
       r.busqueda = normalizar(`${r.titulo} ${r.organo} ${r.lugar} ${r.expediente}`);
+      const titulo = normalizar(r.titulo);
+      r.previos = Object.keys(PREVIOS).filter((clave) => PREVIOS[clave].test(titulo));
       if (r.lat != null) {
         r.marcador = L.circleMarker([r.lat, r.lon], {
           radius: 7, color: "#fff", weight: 1.5, fillOpacity: 0.95,

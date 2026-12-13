@@ -7,6 +7,7 @@ Solo usa la biblioteca estándar. Uso:
 import argparse
 import io
 import json
+import re
 import sys
 import tempfile
 import time
@@ -37,7 +38,15 @@ FUENTES = {
     "agregadas": BASE + "sindicacion_1044/PlataformasAgregadasSinMenores.atom",
 }
 # Arquitectura, ingeniería, urbanismo y servicios relacionados con la construcción
-CPV_TECNICOS = ("710", "712", "713", "714", "715")
+CPV_TECNICOS = ("710", "712", "713", "714", "715", "90711", "90712")
+# Estudios previos a la obra: entran aunque los clasifiquen con otro CPV
+ESTUDIOS_PREVIOS = re.compile(
+    r"anteproyecto|avantprojecte|aurreproiektu|(estudios?|an[aá]lisis|estudi)\b.{0,30}\bviabili|"
+    r"impacto ambiental|evaluaci[oó]n ambiental|documento ambiental|impacte ambiental|"
+    r"ambiental estrat[eé]gic|estudio informativo|estudio de alternativas|estudios? previos?",
+    re.IGNORECASE)
+# Súbelo al cambiar qué se incluye: la siguiente carga histórica vuelve a leer todo
+VERSION_CRITERIOS = 2
 ESTADOS_CERRADOS = ("ADJ", "RES", "ANUL")
 
 def local(elem):
@@ -97,9 +106,10 @@ def direccion(elem):
     return texto(elem, "PostalZone"), texto(elem, "CityName")
 
 
-def interesa(tipo, cpvs):
-    """Obras (3) siempre; servicios (2) solo si son técnicos."""
-    return tipo == "3" or (tipo == "2" and any(c.startswith(CPV_TECNICOS) for c in cpvs))
+def interesa(tipo, cpvs, titulo=""):
+    """Obras (3) siempre; servicios (2) si son técnicos o estudios previos."""
+    return tipo == "3" or (tipo == "2" and (
+        any(c.startswith(CPV_TECNICOS) for c in cpvs) or bool(ESTUDIOS_PREVIOS.search(titulo))))
 
 
 def fechas_de_fases(carpeta):
@@ -158,7 +168,7 @@ def leer_entrada(entrada, geo):
         for c in hijos(p, "RequiredCommodityClassification"):
             cpvs.append(texto(c, "ItemClassificationCode"))
     tipo = texto(proyecto, "TypeCode")
-    if not interesa(tipo, cpvs):
+    if not interesa(tipo, cpvs, texto(entrada, "title")):
         return None
 
     lugar = ruta(proyecto, "RealizedLocation")
@@ -355,6 +365,8 @@ def main():
     marcas = meta.get("marcas", {})
     historico = meta.get("historico", 0)
     cargados = set(meta.get("cargados", []))
+    if meta.get("criterios") != VERSION_CRITERIOS and args.historico:
+        historico, cargados = 0, set()
     borrados, errores = {}, []
     ahora = datetime.now(timezone.utc)
     geo = cargar_geocodificador()
@@ -401,8 +413,10 @@ def main():
     print("Direcciones exactas:", resumen)
     lista.sort(key=lambda r: fecha(r["actualizado"]), reverse=True)
 
+    criterios = VERSION_CRITERIOS if args.historico else meta.get("criterios")
     guardar_datos(lista, {"generado": ahora.isoformat(), "marcas": marcas,
-                          "historico": historico, "cargados": sorted(cargados)})
+                          "historico": historico, "cargados": sorted(cargados),
+                          "criterios": criterios})
     sin_punto = sum(r["lat"] is None for r in lista)
     print(f"{len(lista)} licitaciones guardadas ({sin_punto} sin ubicación)")
     for error in errores:

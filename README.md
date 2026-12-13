@@ -11,7 +11,8 @@ dirección de obra, ingeniería y arquitectura) publicadas en España, con su es
 
 1. `scripts/actualizar.py` lee los datos abiertos de la Plataforma de Contratación del Sector
    Público (perfiles de contratante y plataformas agregadas) y filtra obras (tipo 3) y
-   servicios (tipo 2) con CPV 710, 712, 713, 714 o 715.
+   servicios (tipo 2) con CPV 710, 712, 713, 714, 715, 90711 o 90712, más los anteproyectos y
+   estudios de viabilidad, informativos o ambientales aunque tengan otro CPV.
 2. Sitúa cada expediente con la tabla de códigos postales de GeoNames.
 3. `.github/workflows/actualizar.yml` lo ejecuta cada día y publica `web/` en GitHub Pages.
 

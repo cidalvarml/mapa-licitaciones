@@ -143,5 +143,12 @@ class FicherosPorAnio(unittest.TestCase):
         self.assertEqual(meta["historico"], 13)
 
 
+class Criterios(unittest.TestCase):
+    def test_estudios_previos_entran_con_cualquier_cpv(self):
+        self.assertTrue(actualizar.interesa("2", ["79311000"], "Análisis de viabilidad económica"))
+        self.assertFalse(actualizar.interesa("2", ["79311000"], "Encuesta de satisfacción"))
+        self.assertFalse(actualizar.interesa("1", ["34100000"], "Vehículos de bajo impacto ambiental"))
+
+
 if __name__ == "__main__":
     unittest.main()
