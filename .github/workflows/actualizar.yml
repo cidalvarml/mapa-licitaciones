@@ -82,5 +82,14 @@ jobs:
         with:
           path: web
 
+      # A veces GitHub no encuentra el paquete recién subido: se reintenta una vez
       - id: despliegue
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Esperar antes de reintentar
+        if: steps.despliegue.outcome == 'failure'
+        run: sleep 90
+
+      - if: steps.despliegue.outcome == 'failure'
         uses: actions/deploy-pages@v5
