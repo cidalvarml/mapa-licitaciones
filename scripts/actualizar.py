@@ -8,7 +8,6 @@ import argparse
 import io
 import json
 import re
-import sys
 import tempfile
 import time
 import urllib.request
@@ -29,6 +28,8 @@ CACHE = RAIZ / ".cache"
 CACHE_DIRECCIONES = CACHE / "direcciones.json"
 # Datos para buscar direcciones; van aparte para que el navegador no los descargue
 TAREAS = CACHE / "tareas.json"
+# Fragmentos de los anuncios del BOE que nombran municipios (se leen una sola vez)
+TEXTOS_BOE = CACHE / "boe_textos.json"
 POSTALES_URL = "https://download.geonames.org/export/zip/ES.zip"
 LOCALIDADES_URL = "https://download.geonames.org/export/dump/ES.zip"
 BASE = "https://contrataciondelestado.es/sindicacion/"
@@ -272,15 +273,17 @@ def meses_hasta(ahora, cuantos):
 def cargar_historico(meses, ahora, registros, borrados, marcas, cargados, geo, minutos):
     """Procesa los ficheros mensuales que falten. Devuelve True si no queda ninguno."""
     fin = time.time() + minutos * 60
-    completo = True
+    completo, fallos = True, 0
     lista = meses_hasta(ahora, meses)
     for mes in lista:
         for nombre, url in FUENTES.items():
             clave = f"{nombre} {mes}"
             if clave in cargados and mes != lista[-1]:
                 continue
-            if time.time() > fin:  # lo que falte queda para la siguiente ejecución
-                print("AVISO: sin tiempo para", clave, flush=True)
+            # Lo que falte queda para la siguiente ejecución. Si el servidor no responde dos
+            # veces seguidas, no se insiste: cada intento puede costar diez minutos
+            if time.time() > fin or fallos >= 2:
+                print("AVISO: se deja para otra ejecución", clave, flush=True)
                 completo = False
                 continue
             comprimido = url.replace(".atom", f"_{mes}.zip")
@@ -297,9 +300,10 @@ def cargar_historico(meses, ahora, registros, borrados, marcas, cargados, geo, m
                             if maxima and (not previa or maxima > fecha(previa)):
                                 marcas[nombre] = maxima.isoformat()
                 cargados.add(clave)
+                fallos = 0
                 print(f"[{nombre}] {mes}: {len(registros)} registros", flush=True)
             except (OSError, zipfile.BadZipFile, ET.ParseError) as error:
-                completo = False
+                completo, fallos = False, fallos + 1
                 print(f"AVISO: falta por cargar {clave}: {error}", flush=True)
     return completo
 
@@ -357,6 +361,8 @@ def main():
     parser.add_argument("--minutos-direcciones", type=float, default=20,
                         help="tiempo máximo para buscar direcciones exactas en CartoCiudad")
     parser.add_argument("--dias-boe", type=int, default=400, help="días del BOE la primera vez")
+    parser.add_argument("--minutos-boe", type=float, default=30,
+                        help="tiempo máximo para leer el texto de los anuncios del BOE")
     parser.add_argument("--historico", type=int, default=0,
                         help="meses a reconstruir desde los ficheros mensuales, una sola vez")
     parser.add_argument("--minutos-historico", type=float, default=255,
@@ -404,11 +410,16 @@ def main():
     ultimo = boe.leer(desde_boe, hoy, registros, geo)
     if ultimo:
         hasta_boe = ultimo.isoformat()
+    textos = leer_json(TEXTOS_BOE, {})
+    print("BOE, municipio según el texto:",
+          boe.precisar_textos(registros, geo, textos, args.minutos_boe * 60), flush=True)
+    guardar(TEXTOS_BOE, textos)
     print("BOE leído hasta", hasta_boe, "-",
           sum(r["tipo"] == "boe" for r in registros.values()), "anuncios", flush=True)
 
+    # Aunque la Plataforma no responda, se guarda lo que hay y lo leído del BOE
     if len(errores) == len(FUENTES):
-        sys.exit("No se pudo leer ninguna fuente: " + "; ".join(errores))
+        print("AVISO: no se pudo leer ninguna fuente de licitaciones:", "; ".join(errores))
 
     for clave, cuando in borrados.items():
         if clave in registros and cuando >= fecha(registros[clave]["actualizado"]):

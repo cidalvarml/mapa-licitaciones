@@ -5,16 +5,26 @@ impacto ambiental (sección V.B) y las resoluciones de evaluación ambiental (se
 """
 import json
 import re
+import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import timedelta
 
-from lugares import PROVINCIAS, normalizar
+from lugares import (AMBIGUOS, MARCAS_MUNICIPIO, MUNI_TITULO, PARENTESIS, PROVINCIAS,
+                     candidatos, normalizar)
 
 SUMARIO = "https://www.boe.es/datosabiertos/api/boe/sumario/{:%Y%m%d}"
 # Súbelo al cambiar la clasificación: la siguiente ejecución vuelve a leer los 400 días
 VERSION = 2
 PROVINCIA_OFICINA = "centro de la provincia (oficina que lo anuncia)"
+TEXTO = "https://www.boe.es/diario_boe/xml.php?id={}"
+TEXTO_UNO = "centro del municipio (según el texto del anuncio)"
+TEXTO_VARIOS = "municipio más citado en el texto (el anuncio nombra {})"
+# Lo que sigue a "término municipal de": hasta el primer punto, paréntesis o "Nº de finca"
+CORTE = re.compile(r"[.;:(\n]|\bN[º°o]\b|\s[-–]\s")
+SEPARA = re.compile(r",\s*|\s+(?:y|e|i)\s+")
+PROVINCIA_DE = re.compile(r"(?i)\bprovincias? de ([^\W\d][\w ]{2,30}?)(?=[,.;)]| y |$)")
 
 INTERESA = re.compile(
     r"(?i)anteproyecto|estudio informativo|proyecto de (la )?(trazado|construcci[oó]n)|"
@@ -107,6 +117,78 @@ def registro(estado, departamento, anuncio, dia, geo):
         "lon": round(punto[1], 5) if punto else None,
         "precision": punto[2] if punto else None,
     }
+
+
+def leer_texto(identificador):
+    """Fragmentos del anuncio que nombran municipios y provincias citadas en él."""
+    peticion = urllib.request.Request(TEXTO.format(identificador),
+                                      headers={"User-Agent": "mapa-licitaciones/1.0"})
+    with urllib.request.urlopen(peticion, timeout=60) as respuesta:
+        raiz = ET.fromstring(respuesta.read())
+    cuerpo = raiz.find("texto")
+    texto = " ".join(" ".join(cuerpo.itertext()).split()) if cuerpo is not None else ""
+    fragmentos = [texto[m.start():m.end() + 250] for m in MARCAS_MUNICIPIO.finditer(texto)]
+    provincias = {PROVINCIAS[normalizar(p)] for p in PARENTESIS.findall(texto)
+                  if normalizar(p) in PROVINCIAS}
+    provincias |= {PROVINCIAS[normalizar(p)] for p in PROVINCIA_DE.findall(texto)
+                   if normalizar(p) in PROVINCIAS}
+    return {"t": fragmentos, "p": sorted(provincias)}
+
+
+def municipios_del_texto(leido, geo):
+    """Cuántas veces nombra el texto cada municipio: {ine: [veces, punto]}."""
+    provincias = set(leido["p"])
+    citas = {}
+    for fragmento in leido["t"]:
+        marca = MARCAS_MUNICIPIO.match(fragmento)
+        if not marca:
+            continue
+        resto = fragmento[marca.end():]
+        corte = CORTE.search(resto)
+        for trozo in SEPARA.split(resto[:corte.start()] if corte else resto):
+            for nombre in candidatos(trozo.strip()):
+                opciones = geo.municipios.get(nombre, {})
+                if not opciones or nombre in AMBIGUOS:
+                    continue
+                en_provincia = [p for p in opciones if p in provincias]
+                if len(en_provincia) == 1:
+                    prov = en_provincia[0]
+                elif not en_provincia and len(opciones) == 1:  # nombre único en España
+                    prov = next(iter(opciones))
+                else:
+                    continue
+                ine = geo.lugar_ine.get((prov, nombre), f"{prov}|{nombre}")
+                citas.setdefault(ine, [0, opciones[prov]])[0] += 1
+                break
+    return citas
+
+
+def precisar_textos(registros, geo, cache, segundos):
+    """Sitúa en un municipio los anuncios cuyo título no lo dice, leyendo su texto."""
+    fin, fallos, leidos, mejorados, pendientes = time.time() + segundos, 0, 0, 0, 0
+    anuncios = sorted(((k, r) for k, r in registros.items()
+                       if r["tipo"] == "boe" and r["precision"] != MUNI_TITULO),
+                      key=lambda x: x[1]["f_publicacion"], reverse=True)
+    for clave, registro in anuncios:
+        if clave not in cache:
+            if time.time() > fin or fallos >= 10:
+                pendientes += 1
+                continue
+            try:
+                cache[clave] = leer_texto(clave)
+                leidos, fallos = leidos + 1, 0
+            except (OSError, ET.ParseError):
+                fallos += 1
+                continue
+        citas = municipios_del_texto(cache[clave], geo)
+        if not citas:
+            continue
+        veces, punto = max(citas.values(), key=lambda c: c[0])  # empate: el primero citado
+        registro["lat"], registro["lon"] = round(punto[0], 5), round(punto[1], 5)
+        registro["precision"] = TEXTO_UNO if len(citas) == 1 else TEXTO_VARIOS.format(
+            f"{len(citas)} municipios")
+        mejorados += 1
+    return {"leidos": leidos, "situados": mejorados, "pendientes": pendientes}
 
 
 def descargar_sumario(dia):

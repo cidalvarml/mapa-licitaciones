@@ -45,7 +45,7 @@ PROVINCIAS = {n: codigo for codigo, nombres in NOMBRES_PROVINCIA.items()
 
 # Palabras tras las cuales lo que sigue es claramente un lugar
 MARCAS_MUNICIPIO = re.compile(
-    r"\b(?:municipios?|t[eé]rminos? municipal(?:es)?|localidad(?:es)?|ciudad|villa|concello|ayuntamiento|"
+    r"\b(?:municipios?|t[eé]rminos? municipal(?:es)?|localidad(?:es)?|ciudad|villa|concellos?|ayuntamientos?|"
     r"puerto|aeropuerto) de(?:l)? "
     r"|(?:\bT\. ?M\.|\bTM\b|\bt[eé]rminos? municipal(?:es)?:) ?(?:de )?", re.IGNORECASE)
 MARCA_PROVINCIA = re.compile(r"\bprovincias? de ", re.IGNORECASE)

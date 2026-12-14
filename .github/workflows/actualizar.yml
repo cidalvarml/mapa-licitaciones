@@ -2,10 +2,9 @@ name: Actualizar mapa
 
 on:
   schedule:
-    - cron: "17 5 * * *"   # cada día, 05:17 UTC
-    # Carga única del último año: 13/12 a las 23:00 (hora peninsular) y reintento a las 02:00
-    - cron: "0 22 13 12 *"
-    - cron: "0 1 14 12 *"
+    # Cada día a las 9:00 en invierno (10:00 en verano): ya está el BOE del día y la
+    # Plataforma responde mejor que de noche
+    - cron: "0 8 * * *"
   workflow_dispatch:
     inputs:
       historico:
@@ -44,7 +43,7 @@ jobs:
             git fetch --depth 1 origin data
             mkdir -p web/data .cache
             git archive FETCH_HEAD | tar -x -C web/data
-            for f in direcciones.json tareas.json; do
+            for f in direcciones.json tareas.json boe_textos.json; do
               if [ -f "web/data/$f" ]; then mv "web/data/$f" .cache/; fi
             done
           fi
@@ -57,7 +56,7 @@ jobs:
         # Tiempos por debajo del límite del trabajo (350 min) para que siempre se guarde
         run: >-
           python scripts/actualizar.py --historico "$HISTORICO"
-          --minutos-historico 200 --minutos-direcciones 60
+          --minutos-historico 180 --minutos-direcciones 60 --minutos-boe 30
 
       - name: Guardar datos
         env:
@@ -65,7 +64,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/data"
           cp web/data/*.json "$RUNNER_TEMP/data/"
-          cp .cache/direcciones.json .cache/tareas.json "$RUNNER_TEMP/data/"
+          cp .cache/direcciones.json .cache/tareas.json .cache/boe_textos.json "$RUNNER_TEMP/data/"
           cd "$RUNNER_TEMP/data"
           git init -q
           git config user.name "github-actions[bot]"

@@ -14,7 +14,7 @@ dirección de obra, ingeniería y arquitectura) publicadas en España, con su es
    servicios (tipo 2) con CPV 710, 712, 713, 714, 715, 90711 o 90712, más los anteproyectos y
    estudios de viabilidad, informativos o ambientales aunque tengan otro CPV.
 2. Sitúa cada expediente con la tabla de códigos postales de GeoNames.
-3. `.github/workflows/actualizar.yml` lo ejecuta cada día y publica `web/` en GitHub Pages.
+3. `.github/workflows/actualizar.yml` lo ejecuta cada día a las 9:00 (10:00 en verano) y publica `web/` en GitHub Pages.
 
 La primera ejecución carga los últimos 45 días y puede tardar bastante. Las siguientes solo
 leen las novedades.
@@ -29,7 +29,8 @@ anteproyectos, estudios informativos, proyectos y estudios de impacto ambiental,
 resoluciones de evaluación ambiental. Los de información pública se separan en dos: los que
 hablan de expropiación u ocupación de terrenos (bienes y derechos afectados, necesidad de
 ocupación, utilidad pública, actas previas) y el resto. No incluye los boletines autonómicos ni provinciales.
-Se sitúan solo por el lugar que nombra el título; si no nombra ninguno, no salen en el mapa.
+Se sitúan por el municipio que nombra el título; si no lo nombra, por el que nombra el texto
+del anuncio (si nombra varios, el más citado); si tampoco, por la provincia.
 
 ## Filtros del mapa
 

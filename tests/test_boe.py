@@ -49,6 +49,26 @@ class Nombres(unittest.TestCase):
                          "Comunidad Autónoma de Andalucía")
 
 
+class TextoDelAnuncio(unittest.TestCase):
+    from lugares import Geocodificador
+
+    @staticmethod
+    def fila(cp, nombre, lat, lon, ine):
+        return ["ES", cp, nombre, "", "", "", "", nombre, ine, lat, lon, ""]
+
+    def test_el_municipio_mas_citado(self):
+        geo = self.Geocodificador([self.fila("12400", "Segorbe", 39.85, -0.49, "12104"),
+                                   self.fila("12440", "Jérica", 39.91, -0.57, "12071"),
+                                   self.fila("44001", "Teruel", 40.34, -1.1, "44216")])
+        leido = {"p": ["12", "44"], "t": [
+            "términos municipales de Jérica, Segorbe y Teruel. Se abre",
+            "Término Municipal de Segorbe Nº de Finca 3",
+            "Término Municipal de Segorbe Nº de Finca 4"]}
+        citas = boe.municipios_del_texto(leido, geo)
+        self.assertEqual(len(citas), 3)
+        self.assertEqual(max(citas.values(), key=lambda c: c[0])[1], (39.85, -0.49))
+
+
 class Leer(unittest.TestCase):
     def test_para_en_el_primer_fallo(self):
         def pedir(dia):
