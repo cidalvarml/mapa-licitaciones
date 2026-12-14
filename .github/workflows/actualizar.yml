@@ -43,7 +43,7 @@ jobs:
             git fetch --depth 1 origin data
             mkdir -p web/data .cache
             git archive FETCH_HEAD | tar -x -C web/data
-            for f in direcciones.json tareas.json boe_textos.json; do
+            for f in direcciones.json tareas.json boe_textos.json madrid_fechas.json; do
               if [ -f "web/data/$f" ]; then mv "web/data/$f" .cache/; fi
             done
           fi
@@ -64,7 +64,8 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/data"
           cp web/data/*.json "$RUNNER_TEMP/data/"
-          cp .cache/direcciones.json .cache/tareas.json .cache/boe_textos.json "$RUNNER_TEMP/data/"
+          cp .cache/direcciones.json .cache/tareas.json .cache/boe_textos.json \
+            .cache/madrid_fechas.json "$RUNNER_TEMP/data/"
           cd "$RUNNER_TEMP/data"
           git init -q
           git config user.name "github-actions[bot]"

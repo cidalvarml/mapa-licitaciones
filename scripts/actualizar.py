@@ -19,6 +19,7 @@ from pathlib import Path
 
 import boe
 import direcciones
+import madrid
 from lugares import PROVINCIA_NUTS, SEDE_MUNI, Geocodificador, corregir_coordenadas
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -30,6 +31,8 @@ CACHE_DIRECCIONES = CACHE / "direcciones.json"
 TAREAS = CACHE / "tareas.json"
 # Fragmentos de los anuncios del BOE que nombran municipios (se leen una sola vez)
 TEXTOS_BOE = CACHE / "boe_textos.json"
+# Plazos de alegaciones de los expedientes de la Comunidad de Madrid
+FECHAS_MADRID = CACHE / "madrid_fechas.json"
 POSTALES_URL = "https://download.geonames.org/export/zip/ES.zip"
 LOCALIDADES_URL = "https://download.geonames.org/export/dump/ES.zip"
 BASE = "https://contrataciondelestado.es/sindicacion/"
@@ -418,6 +421,14 @@ def main():
           sum(r["tipo"] == "boe" for r in registros.values()), "anuncios", flush=True)
 
     # Aunque la Plataforma no responda, se guarda lo que hay y lo leído del BOE
+    fechas_madrid = leer_json(FECHAS_MADRID, {})
+    try:
+        print("Comunidad de Madrid:", madrid.leer(registros, geo, fechas_madrid, hoy.isoformat()),
+              flush=True)
+    except (OSError, ValueError) as error:
+        print("AVISO: Comunidad de Madrid sin leer:", error, flush=True)
+    guardar(FECHAS_MADRID, fechas_madrid)
+
     if len(errores) == len(FUENTES):
         print("AVISO: no se pudo leer ninguna fuente de licitaciones:", "; ".join(errores))
 

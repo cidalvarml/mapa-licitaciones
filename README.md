@@ -32,6 +32,13 @@ ocupación, utilidad pública, actas previas) y el resto. No incluye los boletin
 Se sitúan por el municipio que nombra el título; si no lo nombra, por el que nombra el texto
 del anuncio (si nombra varios, el más citado); si tampoco, por la provincia.
 
+## Comunidad de Madrid
+
+`scripts/madrid.py` añade los expedientes en consulta y exposición pública del Portal de
+Transparencia de la Comunidad de Madrid, por apartados: proyectos y obras, energía, evaluación
+ambiental, urbanismo, expropiaciones, ocupación de vías pecuarias y otros. Las expropiaciones,
+las vías pecuarias y los otros salen desmarcados al abrir el mapa.
+
 ## Filtros del mapa
 
 Los datos se guardan en un fichero por año de publicación y no se borran. El mapa muestra el

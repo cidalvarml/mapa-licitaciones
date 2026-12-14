@@ -1,17 +1,26 @@
 "use strict";
 
+// [nombre, color, marcado al abrir, apartado]
 const ESTADOS = {
-  IP: ["Información pública (BOE)", "#db2777", true],
-  EX: ["Expropiaciones (BOE)", "#92400e", true],
-  IA: ["Evaluación ambiental (BOE)", "#0d9488", true],
-  PRE: ["Anuncio previo", "#7c3aed", true],
+  PRE: ["Anuncio previo", "#7c3aed", true, "Licitaciones"],
   PUB: ["En plazo", "#16a34a", true],
   EV: ["En evaluación", "#f59e0b", true],
   ADJ: ["Adjudicada", "#2563eb", false],
   RES: ["Resuelta", "#64748b", false],
   ANUL: ["Anulada", "#dc2626", false],
   OTRO: ["Otro", "#111827", false],
+  IP: ["Información pública", "#db2777", true, "Anuncios del BOE"],
+  EX: ["Expropiaciones", "#92400e", false],
+  IA: ["Evaluación ambiental", "#0d9488", true],
+  MP: ["Proyectos y obras", "#0891b2", true, "Comunidad de Madrid (exposición pública)"],
+  ME: ["Energía: plantas, líneas y subestaciones", "#ca8a04", true],
+  MA: ["Evaluación ambiental", "#15803d", true],
+  MU: ["Urbanismo y ordenación", "#9333ea", true],
+  MX: ["Expropiaciones", "#78350f", false],
+  MO: ["Ocupación de vías pecuarias", "#a3a3a3", false],
+  MR: ["Otros", "#475569", false],
 };
+const FUENTE = { boe: "Ver en el BOE", madrid: "Ver en la Comunidad de Madrid" };
 
 const CERRADOS = ["ADJ", "RES", "ANUL"];
 const FASES = {
@@ -56,7 +65,13 @@ function estadoReal(r) {
   return r.estado in ESTADOS ? r.estado : "OTRO";
 }
 
-for (const [codigo, [nombre, color, activo]] of Object.entries(ESTADOS)) {
+for (const [codigo, [nombre, color, activo, apartado]] of Object.entries(ESTADOS)) {
+  if (apartado) {
+    const titulo = document.createElement("p");
+    titulo.className = "apartado";
+    titulo.textContent = apartado;
+    $("estados").appendChild(titulo);
+  }
   const etiqueta = document.createElement("label");
   etiqueta.innerHTML = `<input type="checkbox" value="${codigo}" ${activo ? "checked" : ""}>
     <span class="punto" style="background:${color}"></span>${nombre}<span class="cuenta" id="n-${codigo}"></span>`;
@@ -94,7 +109,10 @@ function ficha(r) {
     caja.appendChild(p);
   };
   linea("", r.titulo, "h2");
-  linea("Estado", ESTADOS[r.estadoReal][0]);
+  const [nombreEstado, , , ] = ESTADOS[r.estadoReal];
+  const fuente = { boe: "BOE", madrid: "Comunidad de Madrid" }[r.tipo];
+  linea(fuente ? "Apartado" : "Estado", fuente ? `${nombreEstado} (${fuente})` : nombreEstado);
+  if (r.tipo === "madrid") linea("Alegaciones", r.abierto ? "en plazo" : "plazo finalizado");
   linea("Organismo", r.organo);
   linea(r.tipo === "boe" ? "Anuncio" : "Expediente", r.expediente);
   linea("Presupuesto", r.importe == null ? "" : euros.format(r.importe));
@@ -106,7 +124,7 @@ function ficha(r) {
     a.href = r.url;
     a.target = "_blank";
     a.rel = "noopener";
-    a.textContent = r.tipo === "boe" ? "Ver en el BOE" : "Ver en la plataforma";
+    a.textContent = FUENTE[r.tipo] || "Ver en la plataforma";
     caja.appendChild(a);
   }
   return caja;
