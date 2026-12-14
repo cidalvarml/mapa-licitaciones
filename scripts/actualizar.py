@@ -217,8 +217,11 @@ def fecha(iso):
 
 def anio(registro):
     """Año del fichero en que se guarda: el de publicación y, si no consta, el más cercano."""
-    return (registro.get("f_publicacion") or registro.get("f_previo")
-            or registro.get("f_adjudicacion") or registro["actualizado"])[:4]
+    for campo in ("f_publicacion", "f_previo", "f_adjudicacion", "actualizado"):
+        valor = (registro.get(campo) or "")[:4]
+        if "2000" <= valor <= "2099":  # hay fechas mal tecleadas en origen, como 0025
+            return valor
+    return registro["actualizado"][:4]
 
 
 def aplicar_pagina(contenido, registros, borrados, geo, reescribir=False):
