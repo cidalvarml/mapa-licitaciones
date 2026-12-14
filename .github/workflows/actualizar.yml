@@ -18,6 +18,7 @@ permissions:
   pages: write
   id-token: write
 
+# Una sola ejecución a la vez: la siguiente espera a que la anterior guarde y parte de sus datos
 concurrency:
   group: mapa
   cancel-in-progress: false
@@ -53,9 +54,10 @@ jobs:
           # Siempre 13: si una ejecución se cancela o se queda sin tiempo, la siguiente sigue
           # por donde iba; con el año ya cargado solo se leen las novedades
           HISTORICO: ${{ inputs.historico || '13' }}
-        # Tiempos por debajo del límite del trabajo (350 min) para que siempre se guarde
+        # Todo el programa en 300 minutos, por debajo del límite del trabajo (350), para que
+        # siempre queden tiempo de guardar y de publicar
         run: >-
-          python scripts/actualizar.py --historico "$HISTORICO"
+          python scripts/actualizar.py --historico "$HISTORICO" --minutos-total 300
           --minutos-historico 180 --minutos-direcciones 60 --minutos-boe 30
 
       - name: Guardar datos

@@ -251,10 +251,13 @@ def aplicar_pagina(contenido, registros, borrados, geo, reescribir=False):
     return siguiente, max(fechas, default=None), min(fechas, default=None)
 
 
-def recorrer(nombre, url, desde, registros, borrados, geo, max_paginas):
-    """Lee páginas de la más nueva a la más antigua hasta llegar a `desde`."""
+def recorrer(nombre, url, desde, registros, borrados, geo, max_paginas, limite=float("inf")):
+    """Lee páginas de la más nueva a la más antigua hasta llegar a `desde` o a la hora `limite`."""
     mas_reciente = None
     for pagina in range(1, max_paginas + 1):
+        if time.time() > limite:
+            print(f"AVISO: {nombre} sin tiempo en la página {pagina}", flush=True)
+            break
         siguiente, maxima, minima = aplicar_pagina(descargar(url), registros, borrados, geo)
         if maxima and (mas_reciente is None or maxima > mas_reciente):
             mas_reciente = maxima
@@ -370,7 +373,15 @@ def main():
                         help="meses a reconstruir desde los ficheros mensuales, una sola vez")
     parser.add_argument("--minutos-historico", type=float, default=255,
                         help="tiempo máximo para la carga de ficheros mensuales")
+    parser.add_argument("--minutos-total", type=float, default=float("inf"),
+                        help="tiempo máximo de toda la ejecución; cada fase se recorta para"
+                             " que siempre quede tiempo de guardar")
     args = parser.parse_args()
+    fin_total = time.time() + args.minutos_total * 60
+
+    def minutos(deseados, reserva):
+        """Los minutos pedidos, sin pasar del total menos lo que necesitan las fases siguientes."""
+        return max(0.0, min(deseados, (fin_total - time.time()) / 60 - reserva))
 
     registros, meta = leer_datos()
     marcas = meta.get("marcas", {})
@@ -384,7 +395,7 @@ def main():
 
     if args.historico > historico:
         if cargar_historico(args.historico, ahora, registros, borrados, marcas, cargados, geo,
-                            args.minutos_historico):
+                            minutos(args.minutos_historico, 120)):
             historico = args.historico
 
     for nombre, url in FUENTES.items():
@@ -394,13 +405,15 @@ def main():
             desde = ahora - timedelta(days=args.dias)
         try:
             mas_reciente, completo = recorrer(
-                nombre, url, desde, registros, borrados, geo, args.max_paginas)
+                nombre, url, desde, registros, borrados, geo, args.max_paginas,
+                time.time() + minutos(60, 90) * 60)
         except (OSError, ET.ParseError) as error:
             errores.append(f"{nombre}: {error}")
             continue
         if not completo:
-            print(f"AVISO: {nombre} alcanzó el tope de páginas; historial incompleto")
-        if mas_reciente:
+            # Sin llegar a la marca anterior queda un hueco: se mantiene la marca para cubrirlo
+            print(f"AVISO: {nombre} no llegó a la marca anterior; se completará en otra ejecución")
+        elif mas_reciente:
             marcas[nombre] = mas_reciente.isoformat()
 
     # Anuncios del BOE: la primera vez, los últimos 400 días; después, desde el último leído
@@ -415,7 +428,8 @@ def main():
         hasta_boe = ultimo.isoformat()
     textos = leer_json(TEXTOS_BOE, {})
     print("BOE, municipio según el texto:",
-          boe.precisar_textos(registros, geo, textos, args.minutos_boe * 60), flush=True)
+          boe.precisar_textos(registros, geo, textos, minutos(args.minutos_boe, 70) * 60),
+          flush=True)
     guardar(TEXTOS_BOE, textos)
     print("BOE leído hasta", hasta_boe, "-",
           sum(r["tipo"] == "boe" for r in registros.values()), "anuncios", flush=True)
@@ -443,7 +457,7 @@ def main():
     lista.sort(key=lambda r: r["actualizado"], reverse=True)
     orden = {id(r): i for i, r in enumerate(lista)}
     resumen = direcciones.precisar(
-        lista, cache, args.minutos_direcciones * 60,
+        lista, cache, minutos(args.minutos_direcciones, 5) * 60,
         lambda r: (r["estado"] in ESTADOS_CERRADOS, orden[id(r)]))
     CACHE.mkdir(exist_ok=True)
     CACHE_DIRECCIONES.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
