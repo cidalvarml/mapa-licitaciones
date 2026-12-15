@@ -98,6 +98,23 @@ def finales(antes):
     return [normalizar(antes[m.start():]) for m in palabras if m.group()[:1].isupper()]
 
 
+# "Valle de Valderredible" es el municipio Valderredible; "Valle de Valdebezana" sí se llama así
+PREFIJOS = ("valle de ", "vall de ", "concejo de ", "parroquia de ", "villa de ", "ciudad de ")
+# Una lista de municipios acaba en el primer punto, paréntesis o "en <provincia>"
+FIN_LISTA = re.compile(r"[.;:(]|\s(?:en|de) (?:la )?(?:provincia|comunidad)\b", re.IGNORECASE)
+SEPARA_LISTA = re.compile(r",\s*|\s+(?:y|e|i)\s+")
+
+
+def nombre_de_municipio(nombre, municipios):
+    """El nombre tal cual si es un municipio; si no, sin prefijos como "Valle de"."""
+    if nombre in municipios:
+        return nombre
+    for prefijo in PREFIJOS:
+        if nombre.startswith(prefijo) and nombre[len(prefijo):] in municipios:
+            return nombre[len(prefijo):]
+    return nombre
+
+
 def centro(puntos):
     return (sum(p[0] for p in puntos) / len(puntos),
             sum(p[1] for p in puntos) / len(puntos))
@@ -224,12 +241,21 @@ class Geocodificador:
                 self.lugar[(ine[:2], nombre)] = punto
                 self.lugar_ine[(ine[:2], nombre)] = ine
 
-    def _buscar(self, marca, titulo):
-        """Recorre los topónimos que siguen a cada aparición de la marca."""
+    def _buscar(self, marca, titulo, lista=False):
+        """Recorre los topónimos que siguen a cada aparición de la marca.
+
+        Con `lista`, tras "términos municipales de A, B y C" recorre A, B y C por orden.
+        """
         for m in marca.finditer(titulo):
             anterior = {normalizar(p) for p in PALABRA.findall(titulo[:m.start()])[-2:]}
-            for nombre in candidatos(titulo[m.end():]):
-                yield nombre, anterior
+            resto = titulo[m.end():]
+            trozos = [resto]
+            if lista:
+                fin = FIN_LISTA.search(resto)
+                trozos = SEPARA_LISTA.split(resto[:fin.start()] if fin else resto)
+            for trozo in trozos:
+                for nombre in candidatos(trozo.strip()):
+                    yield nombre, anterior
 
     def _del_titulo(self, titulo, prov_declarada):
         """Devuelve (punto, "municipio" | "provincia", código INE) si el título nombra un lugar."""
@@ -242,6 +268,7 @@ class Geocodificador:
                          if n in PROVINCIAS), None)
 
         def municipio(nombre, unico_vale):
+            nombre = nombre_de_municipio(nombre, self.municipios)
             opciones = self.municipios.get(nombre)
             if not opciones or nombre in AMBIGUOS:
                 return None
@@ -261,8 +288,18 @@ class Geocodificador:
                     hallado = municipio(nombre, False)
                     if hallado:
                         return hallado
+        if prov is None:
+            # "términos municipales de Torrent, Aldaia y Picassent": hay dos Torrent, pero los
+            # demás de la lista solo están en Valencia, así que es el de Valencia
+            unicas = set()
+            for nombre, _ in self._buscar(MARCAS_MUNICIPIO, titulo, lista=True):
+                opciones = self.municipios.get(nombre_de_municipio(nombre, self.municipios), {})
+                if len(opciones) == 1:
+                    unicas |= set(opciones)
+            if len(unicas) == 1:
+                prov = unicas.pop()
         for marca in (MARCAS_MUNICIPIO, MARCA_EN):
-            for nombre, _ in self._buscar(marca, titulo):
+            for nombre, _ in self._buscar(marca, titulo, lista=marca is MARCAS_MUNICIPIO):
                 hallado = municipio(nombre, True)
                 if hallado:
                     return hallado

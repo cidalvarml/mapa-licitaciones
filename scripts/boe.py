@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from direcciones import extraer_pk
 from lugares import (AMBIGUOS, MARCAS_MUNICIPIO, MUNI_TITULO, PARENTESIS, PROVINCIAS,
-                     candidatos, normalizar)
+                     candidatos, nombre_de_municipio, normalizar)
 
 SUMARIO = "https://www.boe.es/datosabiertos/api/boe/sumario/{:%Y%m%d}"
 # Súbelo al cambiar la clasificación: la siguiente ejecución vuelve a leer los 400 días
@@ -157,6 +157,7 @@ def municipios_del_texto(leido, geo):
         corte = CORTE.search(resto)
         for trozo in SEPARA.split(resto[:corte.start()] if corte else resto):
             for nombre in candidatos(trozo.strip()):
+                nombre = nombre_de_municipio(nombre, geo.municipios)
                 opciones = geo.municipios.get(nombre, {})
                 if not opciones or nombre in AMBIGUOS:
                     continue

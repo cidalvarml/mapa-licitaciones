@@ -59,6 +59,28 @@ class Situar(unittest.TestCase):
         self.assertEqual(punto[2], "centro del municipio (ayuntamiento que contrata)")
 
 
+class ListaDeTerminos(unittest.TestCase):
+    geo = Geocodificador([fila("39220", "Valderredible", 42.83, -3.87),
+                          fila("09001", "Burgos", 42.34, -3.7),
+                          fila("39200", "Valdeolea", 42.95, -4.15)])
+
+    def test_primer_municipio_de_la_lista_aunque_lleve_valle_de(self):
+        titulo = ("Anteproyecto del parque eólico, situado en los términos municipales de Valle de"
+                  " Valderredible, Valdeolea en Cantabria, Arija en Burgos")
+        self.assertEqual(self.geo.situar(titulo, "", NADA, NADA)[:2], (42.83, -3.87))
+
+    def test_la_lista_aclara_la_provincia_del_primero(self):
+        geo = Geocodificador([fila("46900", "Torrent", 39.43, -0.47),
+                              fila("17123", "Torrent", 41.95, 3.13),
+                              fila("46960", "Aldaia", 39.46, -0.46)])
+        titulo = "Invernaderos en los términos municipales de Torrent, Aldaia y Picassent"
+        self.assertEqual(geo.situar(titulo, "", NADA, NADA)[:2], (39.43, -0.47))
+
+    def test_si_el_primero_no_existe_sigue_con_el_siguiente(self):
+        titulo = "Obra en los términos municipales de Inventado y Valdeolea"
+        self.assertEqual(self.geo.situar(titulo, "", NADA, NADA)[:2], (42.95, -4.15))
+
+
 class CodigoCompartido(unittest.TestCase):
     geo = Geocodificador([fila("19001", "Pueblo Uno", 40.0, -3.0),
                           fila("19001", "Pueblo Dos", 41.0, -3.0)])
