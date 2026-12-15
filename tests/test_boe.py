@@ -64,9 +64,20 @@ class TextoDelAnuncio(unittest.TestCase):
             "términos municipales de Jérica, Segorbe y Teruel. Se abre",
             "Término Municipal de Segorbe Nº de Finca 3",
             "Término Municipal de Segorbe Nº de Finca 4"]}
-        citas = boe.municipios_del_texto(leido, geo)
+        citas, primero = boe.municipios_del_texto(leido, geo)
         self.assertEqual(len(citas), 3)
         self.assertEqual(max(citas.values(), key=lambda c: c[0])[1], (39.85, -0.49))
+        # "términos municipales de Jérica, ..." lo dice expresamente: manda el primero, Jérica
+        self.assertEqual(citas[primero][1], (39.91, -0.57))
+
+    def test_sin_termino_municipal_el_mas_citado(self):
+        geo = self.Geocodificador([self.fila("09001", "Burgos", 42.34, -3.7, "09059"),
+                                   self.fila("09200", "Miranda de Ebro", 42.68, -2.94, "09219")])
+        leido = {"p": ["09"], "t": ["Ayuntamiento de Burgos, que informa", "municipio de Burgos.",
+                                    "municipio de Miranda de Ebro."]}
+        citas, primero = boe.municipios_del_texto(leido, geo)
+        self.assertIsNone(primero)
+        self.assertEqual(max(citas.values(), key=lambda c: c[0])[1], (42.34, -3.7))
 
 
 class Leer(unittest.TestCase):

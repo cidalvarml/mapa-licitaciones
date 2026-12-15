@@ -30,7 +30,8 @@ resoluciones de evaluación ambiental. Los de información pública se separan e
 hablan de expropiación u ocupación de terrenos (bienes y derechos afectados, necesidad de
 ocupación, utilidad pública, actas previas) y el resto. No incluye los boletines autonómicos ni provinciales.
 Se sitúan por el municipio que nombra el título; si no lo nombra, por el que nombra el texto
-del anuncio (si nombra varios, el más citado); si tampoco, por la provincia.
+del anuncio: el primero que sigue a «término municipal de» o, si no usa esa fórmula, el más
+citado; si tampoco, por la provincia.
 
 ## Comunidad de Madrid
 

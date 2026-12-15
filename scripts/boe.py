@@ -22,6 +22,10 @@ PROVINCIA_OFICINA = "centro de la provincia (oficina que lo anuncia)"
 TEXTO = "https://www.boe.es/diario_boe/xml.php?id={}"
 TEXTO_UNO = "centro del municipio (según el texto del anuncio)"
 TEXTO_VARIOS = "municipio más citado en el texto (el anuncio nombra {})"
+TEXTO_TERMINO = "primer término municipal que cita el texto"
+TEXTO_TERMINO_VARIOS = "primer término municipal que cita el texto (nombra {})"
+# "término municipal de X", "T.M. X": dice dónde está la obra, no solo que se nombra
+TERMINO = re.compile(r"(?i)^(?:t[eé]rminos? municipal|T\. ?M\.|TM\b)")
 # Lo que sigue a "término municipal de": hasta el primer punto, paréntesis o "Nº de finca"
 CORTE = re.compile(r"[.;:(\n]|\bN[º°o]\b|\s[-–]\s")
 SEPARA = re.compile(r",\s*|\s+(?:y|e|i)\s+")
@@ -138,9 +142,13 @@ def leer_texto(identificador):
 
 
 def municipios_del_texto(leido, geo):
-    """Cuántas veces nombra el texto cada municipio: {ine: [veces, punto]}."""
+    """Municipios que nombra el texto: ({ine: [veces, punto]}, ine del primer término municipal).
+
+    El primer término municipal es el primero que sigue a "término municipal de" o "T.M.";
+    None si el texto no usa esa fórmula.
+    """
     provincias = set(leido["p"])
-    citas = {}
+    citas, primero = {}, None
     for fragmento in leido["t"]:
         marca = MARCAS_MUNICIPIO.match(fragmento)
         if not marca:
@@ -161,8 +169,10 @@ def municipios_del_texto(leido, geo):
                     continue
                 ine = geo.lugar_ine.get((prov, nombre), f"{prov}|{nombre}")
                 citas.setdefault(ine, [0, opciones[prov]])[0] += 1
+                if primero is None and TERMINO.match(fragmento):
+                    primero = ine
                 break
-    return citas
+    return citas, primero
 
 
 def precisar_textos(registros, geo, cache, segundos):
@@ -182,13 +192,18 @@ def precisar_textos(registros, geo, cache, segundos):
             except (OSError, ET.ParseError):
                 fallos += 1
                 continue
-        citas = municipios_del_texto(cache[clave], geo)
+        citas, primero = municipios_del_texto(cache[clave], geo)
         if not citas:
             continue
-        veces, punto = max(citas.values(), key=lambda c: c[0])  # empate: el primero citado
+        varios = f"{len(citas)} municipios"
+        if primero:  # lo dice expresamente: el primer término municipal
+            punto = citas[primero][1]
+            precision = TEXTO_TERMINO if len(citas) == 1 else TEXTO_TERMINO_VARIOS.format(varios)
+        else:  # solo se nombran: el más citado (empate: el primero)
+            punto = max(citas.values(), key=lambda c: c[0])[1]
+            precision = TEXTO_UNO if len(citas) == 1 else TEXTO_VARIOS.format(varios)
         registro["lat"], registro["lon"] = round(punto[0], 5), round(punto[1], 5)
-        registro["precision"] = TEXTO_UNO if len(citas) == 1 else TEXTO_VARIOS.format(
-            f"{len(citas)} municipios")
+        registro["precision"] = precision
         mejorados += 1
     return {"leidos": leidos, "situados": mejorados, "pendientes": pendientes}
 
