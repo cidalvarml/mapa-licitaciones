@@ -20,7 +20,8 @@ from pathlib import Path
 import boe
 import direcciones
 import madrid
-from lugares import PROVINCIA_NUTS, SEDE_MUNI, Geocodificador, corregir_coordenadas
+from lugares import (MUNI_AYUNTAMIENTO, MUNI_OBRA, MUNI_TITULO, PROVINCIA_NUTS, SEDE_MUNI,
+                     Geocodificador, corregir_coordenadas, distancia_km)
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "web" / "data"
@@ -208,6 +209,60 @@ def leer_entrada(entrada, geo):
         **({"_geo": tareas} if tareas else {}),
         **fechas_de_fases(carpeta),
     }
+
+
+# Ubicaciones que no se recolocan: más exactas que el municipio del título, o el municipio
+# declarado en origen (si el título lo hubiera mejorado ya se habría visto al leerlo)
+EXACTAS = {etiqueta for (tipo, _), etiqueta in direcciones.ETIQUETAS.items() if tipo != "s"}
+EXACTAS |= {MUNI_OBRA, MUNI_AYUNTAMIENTO}
+
+
+def recolocar(registros, geo):
+    """Vuelve a situar por el título lo ya guardado, con las reglas de ahora, sin descargar nada.
+
+    Solo cambia un registro si el título nombra un municipio distinto del que tiene. En la
+    Plataforma la provincia declarada no se guarda: se toma la del municipio más cercano al
+    punto anterior, que al menos estaba en la sede del organismo o en la provincia.
+    """
+    nuts_de = {prov: nuts for nuts, prov in PROVINCIA_NUTS.items() if len(nuts) == 5}
+    pueblos = [(punto, prov) for opciones in geo.municipios.values()
+               for prov, punto in opciones.items()]
+
+    def provincia_de(lat, lon):
+        return min(pueblos, key=lambda p: distancia_km(p[0], (lat, lon)))[1]
+
+    cambiados = 0
+    for registro in registros.values():
+        if registro["tipo"] == "madrid" or registro.get("precision") in EXACTAS:
+            continue  # Madrid se rehace entero en cada lectura
+        titulo = registro["titulo"]
+        if registro["tipo"] == "boe":
+            titulo = boe.OFICINA.sub(r"\1", titulo)
+        punto = geo.situar(titulo, "", ("", ""), ("", ""))
+        if not punto or punto[2] != MUNI_TITULO:
+            continue
+        if (registro.get("lat"), registro.get("lon")) == (round(punto[0], 5), round(punto[1], 5)):
+            continue
+        if registro["tipo"] != "boe":
+            if registro.get("lat") is None or registro.get("precision", "").startswith(
+                    "centro de la comunidad"):
+                continue
+            nuts = nuts_de.get(provincia_de(registro["lat"], registro["lon"]), "")
+            punto = geo.situar(titulo, nuts, ("", ""), ("", ""))
+            if not punto or punto[2] != MUNI_TITULO:
+                continue
+        lat, lon = round(punto[0], 5), round(punto[1], 5)
+        if (registro.get("lat"), registro.get("lon")) == (lat, lon):
+            continue
+        registro["lat"], registro["lon"], registro["precision"] = lat, lon, MUNI_TITULO
+        # Las búsquedas de dirección del municipio anterior ya no valen
+        g = tareas_de_direccion(registro["titulo"], punto, None, geo, "", "")
+        if g:
+            registro["_geo"] = g
+        else:
+            registro.pop("_geo", None)
+        cambiados += 1
+    return cambiados
 
 
 def fecha(iso):
@@ -417,6 +472,8 @@ def main():
             print(f"AVISO: {nombre} no llegó a la marca anterior; se completará en otra ejecución")
         elif mas_reciente:
             marcas[nombre] = mas_reciente.isoformat()
+
+    print("Recolocados según el título:", recolocar(registros, geo), flush=True)
 
     # Anuncios del BOE: la primera vez, los últimos 400 días; después, desde el último leído
     hoy = ahora.date()

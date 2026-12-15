@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import actualizar
 from actualizar import fechas_de_fases
-from lugares import Geocodificador, corregir_coordenadas
+from lugares import MUNI_TITULO, Geocodificador, corregir_coordenadas
 
 
 def fila(cp, nombre, lat, lon):
@@ -76,9 +76,23 @@ class ListaDeTerminos(unittest.TestCase):
         titulo = "Invernaderos en los términos municipales de Torrent, Aldaia y Picassent"
         self.assertEqual(geo.situar(titulo, "", NADA, NADA)[:2], (39.43, -0.47))
 
-    def test_si_el_primero_no_existe_sigue_con_el_siguiente(self):
+    def test_la_lista_acaba_donde_acaban_los_nombres(self):
+        geo = Geocodificador([fila("24001", "León", 42.6, -5.57)])
+        titulo = ("Yacimiento del Ayuntamiento de saelices el chico, en el plan de sostenibilidad"
+                  " de la Junta de Castilla y León")
+        punto = geo.situar(titulo, "", NADA, NADA)
+        self.assertFalse(punto and punto[2] == MUNI_TITULO)
+
+    def test_municipio_con_y_en_el_nombre(self):
+        geo = Geocodificador([fila("24001", "Quintana y Congosto", 42.4, -6.0),
+                              fila("09001", "Congosto", 42.6, -6.5)])
+        titulo = "Pavimentación en el municipio de Quintana y Congosto."
+        self.assertEqual(geo.situar(titulo, "", NADA, NADA)[:2], (42.4, -6.0))
+
+    def test_si_el_primero_no_se_reconoce_no_vale_el_segundo(self):
         titulo = "Obra en los términos municipales de Inventado y Valdeolea"
-        self.assertEqual(self.geo.situar(titulo, "", NADA, NADA)[:2], (42.95, -4.15))
+        punto = self.geo.situar(titulo, "", NADA, NADA)
+        self.assertFalse(punto and punto[2] == MUNI_TITULO)
 
 
 class CodigoCompartido(unittest.TestCase):

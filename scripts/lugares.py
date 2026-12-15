@@ -1,4 +1,5 @@
 """Situar una licitación en el mapa a partir de su título y sus direcciones."""
+import math
 import re
 import unicodedata
 from collections import defaultdict
@@ -102,7 +103,8 @@ def finales(antes):
 PREFIJOS = ("valle de ", "vall de ", "concejo de ", "parroquia de ", "villa de ", "ciudad de ")
 # Una lista de municipios acaba en el primer punto, paréntesis o "en <provincia>"
 FIN_LISTA = re.compile(r"[.;:(]|\s(?:en|de) (?:la )?(?:provincia|comunidad)\b", re.IGNORECASE)
-SEPARA_LISTA = re.compile(r",\s*|\s+(?:y|e|i)\s+")
+SEPARA_LISTA = re.compile(r",\s*")
+Y_LISTA = re.compile(r"\s+(?:y|e|i)\s+")
 
 
 def nombre_de_municipio(nombre, municipios):
@@ -113,6 +115,13 @@ def nombre_de_municipio(nombre, municipios):
         if nombre.startswith(prefijo) and nombre[len(prefijo):] in municipios:
             return nombre[len(prefijo):]
     return nombre
+
+
+def distancia_km(a, b):
+    """Distancia aproximada en km entre dos puntos (lat, lon); basta para comparar."""
+    dy = (a[0] - b[0]) * 111.2
+    dx = (a[1] - b[1]) * 111.2 * math.cos(math.radians((a[0] + b[0]) / 2))
+    return math.hypot(dx, dy)
 
 
 def centro(puntos):
@@ -241,10 +250,12 @@ class Geocodificador:
                 self.lugar[(ine[:2], nombre)] = punto
                 self.lugar_ine[(ine[:2], nombre)] = ine
 
-    def _buscar(self, marca, titulo, lista=False):
+    def _buscar(self, marca, titulo, lista=False, primero=False):
         """Recorre los topónimos que siguen a cada aparición de la marca.
 
-        Con `lista`, tras "términos municipales de A, B y C" recorre A, B y C por orden.
+        Con `lista`, tras "términos municipales de A, B y C" recorre A, B y C por orden; con
+        `primero`, solo A (sin "Valle de" si hace falta): si A no se reconoce, mejor otras pistas
+        que el segundo de la lista.
         """
         for m in marca.finditer(titulo):
             anterior = {normalizar(p) for p in PALABRA.findall(titulo[:m.start()])[-2:]}
@@ -254,8 +265,15 @@ class Geocodificador:
                 fin = FIN_LISTA.search(resto)
                 trozos = SEPARA_LISTA.split(resto[:fin.start()] if fin else resto)
             for trozo in trozos:
-                for nombre in candidatos(trozo.strip()):
+                # "Quintana y Congosto" es un municipio; "Arija y Santa Gadea", dos
+                partes = Y_LISTA.split(trozo.strip()) if lista and not primero else [trozo]
+                nombres = candidatos(trozo.strip()) + [n for p in partes[1:] for n in candidatos(p)]
+                if lista and not nombres:  # la lista acaba donde deja de haber nombres propios
+                    break
+                for nombre in nombres:
                     yield nombre, anterior
+                if primero:
+                    break
 
     def _del_titulo(self, titulo, prov_declarada):
         """Devuelve (punto, "municipio" | "provincia", código INE) si el título nombra un lugar."""
@@ -296,10 +314,12 @@ class Geocodificador:
                 opciones = self.municipios.get(nombre_de_municipio(nombre, self.municipios), {})
                 if len(opciones) == 1:
                     unicas |= set(opciones)
-            if len(unicas) == 1:
+            # sin contradecir la provincia declarada (Madrid o ninguna, como en `municipio`)
+            if len(unicas) == 1 and (prov_declarada in (None, "28") or unicas == {prov_declarada}):
                 prov = unicas.pop()
         for marca in (MARCAS_MUNICIPIO, MARCA_EN):
-            for nombre, _ in self._buscar(marca, titulo, lista=marca is MARCAS_MUNICIPIO):
+            for nombre, _ in self._buscar(marca, titulo, lista=marca is MARCAS_MUNICIPIO,
+                                          primero=marca is MARCAS_MUNICIPIO):
                 hallado = municipio(nombre, True)
                 if hallado:
                     return hallado
