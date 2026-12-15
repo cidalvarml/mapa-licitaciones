@@ -156,9 +156,8 @@ def tareas_de_direccion(titulo, punto, prov, geo, linea_obra, linea_sede):
     if g:
         g["i"], g["m"] = ine, geo.nombre_ine.get(ine, "")
     provincias = {ine[:2]} if ine and not en_sede else ({prov} if prov else set())
-    carretera = direcciones.extraer_pk(titulo)
-    if carretera and provincias:
-        g["k"], g["p"] = carretera, sorted(provincias)
+    if provincias and direcciones.extraer_pk(titulo):  # provincia para buscar el punto kilométrico
+        g["p"] = sorted(provincias)
     return g or None
 
 

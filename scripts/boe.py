@@ -11,6 +11,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import timedelta
 
+from direcciones import extraer_pk
 from lugares import (AMBIGUOS, MARCAS_MUNICIPIO, MUNI_TITULO, PARENTESIS, PROVINCIAS,
                      candidatos, normalizar)
 
@@ -116,6 +117,7 @@ def registro(estado, departamento, anuncio, dia, geo):
         "lat": round(punto[0], 5) if punto else None,
         "lon": round(punto[1], 5) if punto else None,
         "precision": punto[2] if punto else None,
+        **({"_geo": {"p": [punto[3][:2]]}} if punto and punto[3] and extraer_pk(titulo) else {}),
     }
 
 

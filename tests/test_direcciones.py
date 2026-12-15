@@ -37,6 +37,25 @@ class Titulos(unittest.TestCase):
         self.assertIsNone(extraer_pk("Mejora de la N-330 y la A-23"))
         self.assertIsNone(extraer_pk("Mejora de la N-330"))
 
+    def test_formatos_de_punto_kilometrico(self):
+        casos = {
+            "Variante de Seròs, de la LP-7041, PK 11+675 en la C-45, PK 15+410": ["LP-7041", 11],
+            "Refuerzo de firme en la DP 3203 PK 8+400 al 12+500 (Oza-Cesuras)": ["DP-3203", 8],
+            "Estabilización entre los P.K. 450,390 y 450,440 de la N-I sentido Irun": ["N-I", 450],
+            "viaducto del barranco en el P.K. 441+500 de la A-7, provincia de Almería": ["A-7", 441],
+            "Acondicionamiento de la carretera RM-A15 Tramo 1 (Antiguo P.K. 3+000)": ["RM-A15", 3],
+            "Nova rotonda al PK 17+100 de la carretera C-1413b. TM Centelles": ["C-1413B", 17],
+            "autovía A-49 P.\nK. 31+550": ["A-49", 31],
+            "Enlace en el P.K. 13+300 de la carretera M-506 y accesos": ["M-506", 13],
+        }
+        for titulo, esperado in casos.items():
+            self.assertEqual(extraer_pk(titulo), esperado, titulo)
+
+    def test_sin_carretera_clara(self):
+        self.assertIsNone(extraer_pk("Renovación de vía entre Amara y Anoeta (PK 1+366 a 1+492)"))
+        self.assertIsNone(extraer_pk("Obras en la CV-834 y la CV-83, entre el PK 4+300 y el 6+300"))
+        self.assertIsNone(extraer_pk("Sustitución de traviesas en la línea RFIG-100, PK 190+300"))
+
 
 class Coincidencias(unittest.TestCase):
     def candidato(self, direccion, tipo="CALLE", clase="callejero", municipio="28059"):

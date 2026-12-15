@@ -40,8 +40,18 @@ CALLE = re.compile(
 # Tras el nombre viene otra vía: es una lista y no se sabe cuál es la obra
 OTRA_VIA = re.compile(rf"^\s*(?:,|y|e|i)\s+[{MAYUS}]")
 VARIAS = re.compile(r"(?i)\b(calles|rúas|r[uú]as|vías|viales|varias|diversas|carrers|tramos urbanos|otros|otras|outros|outras|altres|adyacentes|colindantes|entorno)\b")
-CARRETERA = re.compile(r"(?<![\w-])([A-Z]{1,4}[A-Z0-9]?-\d{1,4}[A-Z]?)(?![\w-])")
-PK = re.compile(r"(?i:\bp\.?\s?k\.?|\bkm\.?|\bkil[oó]metro|\bpunto kilom[eé]trico)\s*(\d{1,3})(?![\d])")
+# Código de carretera: A-7, N-340, CV-834, M -40, N-I, RM-A15, N-344a, DP 3203...
+CARRETERA = re.compile(
+    r"(?<![\w-])([A-Z]{1,4}[A-Z0-9]?)(?:\s?-\s?|\s)((?:[A-Z]\d{1,3}|\d{1,4})[a-z]?|[IVX]{1,4})(?![\w-])")
+# Punto kilométrico: PK 23+350, P.K. 450,390, Kms. 4,800, punto kilométrico 15+042...
+PK = re.compile(
+    r"(?i:\bp\.?\s?p?\.?\s?k\.?\s?k?\.?|\bkms?\.?|\bkil[oó]metros?|\bpunto kilom[eé]trico)"
+    r"\s*(?:n[º°o]\s*)?(\d{1,3})(?![\d])")
+# Siglas que parecen carreteras y no lo son
+NO_CARRETERA = {"COVID", "LOTE", "RD", "UNE", "ISO", "EXP", "REF", "CPV", "NUM", "TM", "AT", "BT", "MT",
+                "LAT", "LAMT", "LSMT", "ST", "CT", "SE", "UTE", "FV", "PFOT", "RAT",
+                # puntos kilométricos y líneas de ferrocarril
+                "PK", "PP", "KM", "RFIG", "L", "LINEA"}
 
 
 def palabras(nombre):
@@ -68,13 +78,23 @@ def extraer_calle(titulo):
 
 
 def extraer_pk(titulo):
-    """[carretera, km] si el título da una sola carretera y su punto kilométrico."""
-    codigos = {c for c in CARRETERA.findall(titulo)}
-    if len(codigos) != 1:
+    """[carretera, km] del primer punto kilométrico del título y la carretera a la que se refiere.
+
+    La carretera es la nombrada justo antes del punto kilométrico (o, si no hay, justo después);
+    si en ese tramo de texto aparecen dos distintas, no se sabe cuál es y se devuelve None.
+    """
+    titulo = " ".join(titulo.split())
+    pk = PK.search(titulo)
+    if not pk:
         return None
-    codigo = codigos.pop()
-    pk = PK.search(titulo, titulo.index(codigo))
-    return [codigo, int(pk.group(1))] if pk else None
+    vias = [(m.start(), f"{m.group(1)}-{m.group(2).upper()}") for m in CARRETERA.finditer(titulo)
+            if m.group(1) not in NO_CARRETERA]
+    antes = [c for inicio, c in vias if pk.start() - 90 <= inicio < pk.start()]
+    despues = [c for inicio, c in vias if pk.end() <= inicio <= pk.end() + 40]
+    cercanas = antes[-1:] if antes else despues[:1]
+    if not cercanas or len(set(antes or despues)) > 1:
+        return None
+    return [cercanas[0], int(pk.group(1))]
 
 
 def partir_linea(linea):
@@ -157,7 +177,8 @@ class Callejero:
         for c in self._pedir("candidates", q=f"{codigo} {km}", limit=10) or []:
             via, _, resto = c.get("address", "").partition(" km ")
             if (c.get("type") == "portal" and via.strip().upper() == codigo
-                    and c.get("portalNumber") == km and c.get("provinceCode") in provincias
+                    and c.get("portalNumber") == km
+                    and (not provincias or c.get("provinceCode") in provincias)
                     and c.get("lat")):
                 validos.append((c["lat"], c["lng"]))
         if validos and all(distancia_km(validos[0], p) < 2 for p in validos):
@@ -190,10 +211,14 @@ def tareas(registro):
     # Calle del título y dirección declarada de la obra; luego carretera; al final, la sede
     for tipo in ("c", "d", "k", "s"):
         if tipo == "k":
-            if "k" in g and g.get("p"):
-                codigo, km = g["k"]
-                yield ("k", f"k|{','.join(g['p'])}|{codigo}|{km}", "punto_kilometrico",
-                       (codigo, km, g["p"]))
+            # Se saca del título en cada ejecución; la provincia acota la búsqueda si se conoce.
+            # Sin provincia vale solo si todos los resultados caen en el mismo sitio
+            carretera = extraer_pk(registro.get("titulo", ""))
+            if carretera:
+                codigo, km = carretera
+                provincias = g.get("p") or ([ine[:2]] if ine else [])
+                yield ("k", f"k|{','.join(provincias)}|{codigo}|{km}", "punto_kilometrico",
+                       (codigo, km, provincias))
             continue
         if tipo not in g or not ine:
             continue

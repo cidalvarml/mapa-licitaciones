@@ -8,6 +8,7 @@ import re
 import time
 import urllib.request
 
+from direcciones import extraer_pk
 from lugares import MUNI_TITULO
 
 WEB = "https://www.comunidad.madrid"
@@ -118,6 +119,7 @@ def registro(titulo, consejeria, en_plazo, ruta, fechas, geo, hoy):
         "lat": round(punto[0], 5) if punto else None,
         "lon": round(punto[1], 5) if punto else None,
         "precision": punto[2] if punto else None,
+        **({"_geo": {"p": ["28"]}} if extraer_pk(titulo) else {}),
     }
 
 
