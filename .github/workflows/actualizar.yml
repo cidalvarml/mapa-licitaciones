@@ -49,7 +49,8 @@ jobs:
             done
           fi
 
-      - name: Descargar licitaciones
+      # Lee solo las novedades desde la ejecución anterior; el año completo ya está guardado
+      - name: Actualizar novedades y ubicaciones
         env:
           # Siempre 13: si una ejecución se cancela o se queda sin tiempo, la siguiente sigue
           # por donde iba; con el año ya cargado solo se leen las novedades
