@@ -22,6 +22,49 @@ const ESTADOS = {
 };
 const FUENTE = { boe: "Ver en el BOE", madrid: "Ver en la Comunidad de Madrid" };
 
+// Los proyectos del Ministerio de Transportes salen también en su web de participación pública.
+// Esa web no deja leerla a programas, así que se enlaza su buscador con el proyecto ya escrito:
+// la clave ("EI4-O-0023"), el expediente de expropiación ("449ADIF2698") o el nombre del
+// proyecto entre comillas. Los anuncios propios de Adif no se publican allí.
+const BUSCADOR_TRANSPORTES =
+  "https://www.transportes.gob.es/ministerio/buen-gobierno/participacion-publica/buscador?search_api_fulltext=";
+const CLAVE = /\bclaves?\s*:?\s*["“]?([A-Z0-9]{1,5}(?:[-/][A-Z0-9.]{1,7}){1,4})/i;
+const EXPEDIENTE = /\bExpropiaci[oó]n Forzosa\s+(?:n[ºo.]*\s*)?([0-9A-Z]{6,})/i;
+const ENTRE_COMILLAS = /["“«]([^"”»]{12,})["”»]/;
+const EN_TRANSPORTES = /Carreteras del Estado|General de Carreteras|Sector Ferroviario|Planificaci[oó]n Ferroviaria|Transporte por Carretera/i;
+// "Proyecto de Construcción para la mejora de..." no distingue: se salta esa parte genérica
+const GENERICO = new RegExp("^(?:proyectos?|estudios? informativos?|anteproyectos?)" +
+  "(?:\\s+(?:de\\s+construcci[oó]n|constructivo|b[aá]sico|de\\s+trazado|modificado|complementario|y\\s+obra))*" +
+  "(?:\\s+(?:de\\s+la|del|de|para\\s+la|para\\s+el|para))?\\s+", "i");
+const CONECTOR_FINAL = /^(de|del|la|el|los|las|y|e|a|al|en|con|por|para|entre)$/i;
+
+// Hasta 8 palabras seguidas, sin cruzar puntuación ni cifras, y sin acabar en "de", "la"...
+function frase(texto) {
+  const palabras = [];
+  for (const p of texto.replace(GENERICO, "").split(/\s+/)) {
+    const limpia = p.replace(/[.,;:]+$/, "");
+    if (!limpia || /[\d.,;:()]/.test(limpia) || palabras.length === 8) break;
+    palabras.push(limpia);
+    if (limpia !== p) break;
+  }
+  while (palabras.length && CONECTOR_FINAL.test(palabras[palabras.length - 1])) palabras.pop();
+  return palabras.length >= 3 ? `"${palabras.join(" ")}"` : null;
+}
+
+function buscarEnTransportes(r) {
+  if (r.tipo !== "boe" || !/Transportes y Movilidad/.test(r.organo || "")) return null;
+  const t = r.titulo;
+  let termino = (t.match(EXPEDIENTE) || [])[1];
+  if (!termino && EN_TRANSPORTES.test(t)) {
+    termino = (t.match(CLAVE) || [])[1];
+    if (!termino) {
+      const nombre = t.match(ENTRE_COMILLAS);
+      if (nombre) termino = frase(nombre[1]);
+    }
+  }
+  return termino ? BUSCADOR_TRANSPORTES + encodeURIComponent(termino.replace(/[.]+$/, "")) : null;
+}
+
 const CERRADOS = ["ADJ", "RES", "ANUL"];
 const FASES = {
   f_previo: "Anuncio previo",
@@ -119,14 +162,17 @@ function ficha(r) {
   for (const [campo, nombre] of Object.entries(FASES)) linea(nombre, fechaLegible(r[campo]));
   linea("Lugar declarado", r.lugar);
   linea("Punto situado por", r.precision);
-  if (r.url.startsWith("https://")) {
+  const enlace = (url, texto) => {
     const a = document.createElement("a");
-    a.href = r.url;
+    a.href = url;
     a.target = "_blank";
     a.rel = "noopener";
-    a.textContent = FUENTE[r.tipo] || "Ver en la plataforma";
+    a.textContent = texto;
     caja.appendChild(a);
-  }
+  };
+  if (r.url.startsWith("https://")) enlace(r.url, FUENTE[r.tipo] || "Ver en la plataforma");
+  const transportes = buscarEnTransportes(r);
+  if (transportes) enlace(transportes, "Buscar en Transportes (participación pública)");
   return caja;
 }
 
