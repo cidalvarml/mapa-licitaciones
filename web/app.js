@@ -12,7 +12,7 @@ const ESTADOS = {
   IP: ["Información pública", "#db2777", true, "Anuncios del BOE"],
   EX: ["Expropiaciones", "#92400e", false],
   IA: ["Evaluación ambiental", "#0d9488", true],
-  AIP: ["Información pública", "#be185d", true, "Boletines autonómicos (Aragón, Galicia, Extremadura)"],
+  AIP: ["Información pública", "#be185d", true, "Boletines autonómicos (Madrid, Aragón, Galicia, Extremadura)"],
   AEX: ["Expropiaciones", "#7c2d12", false],
   AIA: ["Evaluación ambiental", "#0f766e", true],
   MP: ["Proyectos y obras", "#0891b2", true, "Comunidad de Madrid (exposición pública)"],
@@ -234,7 +234,11 @@ function ficha(r) {
     a.textContent = texto;
     caja.appendChild(a);
   };
-  if (r.url.startsWith("https://")) enlace(r.url, FUENTE[r.tipo] || "Ver en la plataforma");
+  if (r.url.startsWith("https://")) {
+    enlace(r.url, r.tipo === "autonomico" ? `Ver en el ${r.boletin}` : FUENTE[r.tipo] || "Ver en la plataforma");
+  }
+  // El mismo anuncio publicado también en el BOCM
+  if (r.bocm) enlace(r.bocm, "Ver también en el BOCM");
   const transportes = buscarEnTransportes(r);
   if (transportes) enlace(transportes, "Buscar en Transportes (participación pública)");
   recorrido(r, caja);

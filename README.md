@@ -54,6 +54,18 @@ que el BOE:
 - **DOG (Galicia)** y **DOE (Extremadura)**: solo dan por RSS lo publicado estos días, así que se
   van acumulando desde que se empezaron a leer.
 
+### BOCM (Comunidad de Madrid)
+
+Información pública, expropiaciones y evaluación ambiental de la Comunidad y del Estado, y el
+urbanismo de los ayuntamientos sometido a información pública (proyectos de urbanización, planes,
+estudios de detalle, expropiaciones). Se lee como pide su `robots.txt`: una petición cada 10
+segundos, sin el índice XML del boletín. Cada día se leen los boletines nuevos y, con el tiempo
+que quede, los anteriores hasta el 1 de enero.
+
+Si el anuncio ya está en el mapa (el mismo del BOE, por la primera frase, o un expediente del
+portal de la Comunidad, por su código SIA, el número de acuerdo o el nombre del proyecto entre
+comillas), no se añade otro punto: la ficha que ya existe gana el enlace «Ver también en el BOCM».
+
 ## Recorrido del proyecto
 
 La ficha de cada anuncio lista los demás del mismo proyecto (estudio, información pública,

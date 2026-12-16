@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import autonomicos
+import bocm
 import conocidos
 import boe
 import direcciones
@@ -29,6 +30,8 @@ from lugares import (MUNI_AYUNTAMIENTO, MUNI_OBRA, MUNI_TITULO, PROVINCIA_NUTS, 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "web" / "data"
 INDICE = DATOS / "indice.json"
+# Anuncios del BOCM que ya estaban en el mapa por otra fuente: {id del BOCM: {"a": id, "url"}}
+UNIDOS_BOCM = DATOS / "bocm_unidos.json"
 CACHE = RAIZ / ".cache"
 CACHE_DIRECCIONES = CACHE / "direcciones.json"
 # Datos para buscar direcciones; van aparte para que el navegador no los descargue
@@ -401,7 +404,7 @@ def guardar(fichero, datos):
                        encoding="utf-8")
 
 
-def guardar_datos(lista, cabecera):
+def guardar_datos(lista, cabecera, unidos_bocm=None):
     """Un fichero por año y estado, más un índice y los anuncios de cada proyecto (vinculos.json).
 
     Las tareas de direcciones van aparte.
@@ -429,6 +432,7 @@ def guardar_datos(lista, cabecera):
     for anuncios in proyectos.values():
         anuncios.sort(key=lambda a: a["fecha"])
     guardar(DATOS / "vinculos.json", proyectos)
+    guardar(UNIDOS_BOCM, unidos_bocm or {})
     guardar(INDICE, {**cabecera, "anios": anios, "proyectos": len(proyectos)})
     guardar(TAREAS, tareas)
 
@@ -529,6 +533,15 @@ def main():
     except (OSError, ValueError) as error:
         print("AVISO: boletines autonómicos sin leer:", error, flush=True)
 
+    unidos_bocm = leer_json(UNIDOS_BOCM, {})
+    estado_bocm = meta.get("bocm", {})
+    try:
+        estado_bocm, resumen_bocm = bocm.leer(registros, unidos_bocm, estado_bocm, geo, hoy,
+                                              time.time() + minutos(40, 60) * 60)
+        print("BOCM:", resumen_bocm, flush=True)
+    except (OSError, ValueError, ET.ParseError) as error:
+        print("AVISO: BOCM sin leer:", error, flush=True)
+
     if len(errores) == len(FUENTES):
         print("AVISO: no se pudo leer ninguna fuente de licitaciones:", "; ".join(errores))
 
@@ -536,6 +549,11 @@ def main():
         if clave in registros and cuando >= fecha(registros[clave]["actualizado"]):
             del registros[clave]
     lista = [{"id": k, **v} for k, v in registros.items()]
+    # El segundo enlace de lo que también salió en el BOCM
+    por_id = {r["id"]: r for r in lista}
+    for unido in unidos_bocm.values():
+        if unido["a"] in por_id:
+            por_id[unido["a"]]["bocm"] = unido["url"]
 
     cache = (json.loads(CACHE_DIRECCIONES.read_text(encoding="utf-8"))
              if CACHE_DIRECCIONES.exists() else {})
@@ -557,7 +575,8 @@ def main():
     guardar_datos(lista, {"generado": ahora.isoformat(), "marcas": marcas,
                           "historico": historico, "cargados": sorted(cargados),
                           "criterios": criterios, "boe_hasta": hasta_boe,
-                          "boe_version": boe.VERSION, "boa_hasta": hasta_boa})
+                          "boe_version": boe.VERSION, "boa_hasta": hasta_boa,
+                          "bocm": estado_bocm}, unidos_bocm)
     sin_punto = sum(r["lat"] is None for r in lista)
     print(f"{len(lista)} licitaciones guardadas ({sin_punto} sin ubicación)")
     for error in errores:
