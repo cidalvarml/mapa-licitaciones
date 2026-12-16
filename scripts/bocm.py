@@ -85,19 +85,25 @@ class Pedidor:
     def __init__(self, pausa=PAUSA):
         self.pausa, self.ultima, self.peticiones = pausa, 0.0, 0
 
-    def __call__(self, url):
-        espera = self.ultima + self.pausa - time.time()
-        if espera > 0:
-            time.sleep(espera)
-        try:
-            with urllib.request.urlopen(url, timeout=90) as respuesta:
-                return respuesta.read().decode("utf-8")
-        except urllib.error.HTTPError as error:
-            if error.code == 404:
-                return None
-            raise
-        finally:
-            self.ultima, self.peticiones = time.time(), self.peticiones + 1
+    def __call__(self, url, intentos=3):
+        for intento in range(intentos):
+            espera = self.ultima + self.pausa * (1 + 2 * intento) - time.time()
+            if espera > 0:
+                time.sleep(espera)
+            try:
+                with urllib.request.urlopen(url, timeout=60) as respuesta:
+                    return respuesta.read().decode("utf-8")
+            except urllib.error.HTTPError as error:
+                if error.code == 404:
+                    return None
+                if intento == intentos - 1 or error.code < 500:
+                    raise
+            except OSError:  # tiempo agotado o conexión cortada: se espera más y se repite
+                if intento == intentos - 1:
+                    raise
+            finally:
+                self.ultima, self.peticiones = time.time(), self.peticiones + 1
+        return None
 
 
 def boletines_recientes(descargar):
@@ -263,6 +269,18 @@ def situar_en_municipio(registro, municipio, geo):
 
 def leer_boletin(dia, numero, registros, unidos, indice, geo, descargar):
     """Lee un boletín. Devuelve False si no existe (404)."""
+    try:
+        return _leer_boletin(dia, numero, registros, unidos, indice, geo, descargar)
+    except (OSError, ValueError) as error:
+        # Lo leído se queda; el boletín se vuelve a pedir en la próxima ejecución
+        raise Cortado(f"BOCM del {dia} sin terminar: {error}") from error
+
+
+class Cortado(Exception):
+    pass
+
+
+def _leer_boletin(dia, numero, registros, unidos, indice, geo, descargar):
     pagina = descargar(COMPLETO.format(dia, numero))
     if pagina is None:
         return False
@@ -325,29 +343,47 @@ def leer(registros, unidos, estado, geo, hoy, limite, descargar=None):
     desde = tuple(estado.get("desde") or ("9999", 0))
     completo = estado.get("completo", False)
     leidos = 0
-    for dia, numero in boletines_recientes(descargar):
-        if time.time() > limite:
+    try:
+        recientes = boletines_recientes(descargar)
+    except (OSError, ValueError, ET.ParseError) as error:
+        print("AVISO: BOCM sin la lista de boletines:", error, flush=True)
+        recientes = []
+    cortado = False
+    for dia, numero in recientes:
+        if time.time() > limite or cortado:
             break
         if dia.isoformat() <= hasta[0]:
             continue
-        if leer_boletin(dia, numero, registros, unidos, indice, geo, descargar):
+        try:
+            leido = leer_boletin(dia, numero, registros, unidos, indice, geo, descargar)
+        except Cortado as error:
+            print("AVISO:", error, flush=True)
+            cortado = True
+            break
+        if leido:
             leidos += 1
             hasta = (dia.isoformat(), numero)
             if dia.isoformat() < desde[0]:
                 desde = (dia.isoformat(), numero)
     # Hacia atrás: el número anterior, en alguno de los días anteriores (domingos y festivos
     # no hay boletín). La numeración empieza cada año, así que se para en el 1 de enero.
-    while not completo and 1 < desde[1] and time.time() < limite:
+    while not completo and not cortado and 1 < desde[1] and time.time() < limite:
         anterior = date.fromisoformat(desde[0])
         encontrado = False
         for atras in range(1, 6):
             dia = anterior - timedelta(days=atras)
             if dia.year != anterior.year:
                 break
-            if leer_boletin(dia, desde[1] - 1, registros, unidos, indice, geo, descargar):
+            try:
+                leido = leer_boletin(dia, desde[1] - 1, registros, unidos, indice, geo, descargar)
+            except Cortado as error:
+                print("AVISO:", error, flush=True)
+                cortado = True
+                break
+            if leido:
                 desde, leidos, encontrado = (dia.isoformat(), desde[1] - 1), leidos + 1, True
                 break
-        if not encontrado:
+        if not encontrado and not cortado:
             print(f"AVISO: BOCM nº {desde[1] - 1} no encontrado antes del {desde[0]}", flush=True)
             completo = True
     resumen = {"boletines": leidos,

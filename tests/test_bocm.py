@@ -136,6 +136,21 @@ class Leer(unittest.TestCase):
                                  paginas=paginas)
         self.assertTrue(estado["completo"])
 
+    def test_un_corte_guarda_lo_leido_y_hasta_donde_se_llego(self):
+        registros = {}
+        paginas = {"20261209/295": PAGINA}
+
+        class Cortes(Descargas):
+            def __call__(self, url):
+                if url.endswith("-85.json"):
+                    raise TimeoutError("timed out")
+                return super().__call__(url)
+
+        estado, _ = bocm.leer(registros, {}, {}, Geo(), date(2026, 12, 16), time.time() + 60,
+                              Cortes(paginas))
+        self.assertIn("BOCM-20261209-41", registros)  # lo anterior al corte se queda
+        self.assertEqual(estado, {})  # el boletín se vuelve a leer la próxima vez
+
 
 if __name__ == "__main__":
     unittest.main()
