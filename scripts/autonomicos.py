@@ -74,16 +74,25 @@ def pedir(url):
         return respuesta.read()
 
 
+def arreglar_json(contenido):
+    """El BOA deja barras invertidas sueltas en los textos ("C\\ Mayor"): se escapan."""
+    return re.sub(r'\\(?!["\\/bfnrtu])', r"\\\\", contenido)
+
+
 def leer_boa(desde, hasta, registros, geo, limite, descargar=pedir):
     """Días del BOA entre dos fechas. Devuelve el último leído sin fallos."""
     ultimo, dia = None, desde
     while dia <= hasta and time.time() < limite:
         try:
             contenido = descargar(BOA.format(dia)).decode("latin-1").strip()
-            anuncios = json.loads(contenido) if contenido.startswith("[") else []
-        except (OSError, ValueError) as error:
+        except OSError as error:
             print(f"AVISO: BOA sin leer desde {dia}: {error}", flush=True)
             break
+        try:
+            anuncios = json.loads(arreglar_json(contenido), strict=False) if contenido.startswith("[") else []
+        except ValueError as error:  # un día mal formado no debe parar los siguientes
+            print(f"AVISO: BOA del {dia} ilegible, se salta: {error}", flush=True)
+            anuncios = []
         for a in anuncios:
             estado = clasificar(a.get("Titulo", ""))
             if not estado:

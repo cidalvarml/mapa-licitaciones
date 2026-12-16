@@ -14,6 +14,10 @@ dirección de obra, ingeniería y arquitectura) publicadas en España, con su es
    servicios (tipo 2) con CPV 710, 712, 713, 714, 715, 90711 o 90712, más los anteproyectos y
    estudios de viabilidad, informativos o ambientales aunque tengan otro CPV.
 2. Sitúa cada expediente con la tabla de códigos postales de GeoNames.
+   Si el título nombra una gran estación, un aeropuerto o un puerto («estación de
+   Madrid-Chamartín», «aeropuerto de Barajas», «puerto de Algeciras»), lo pone en ese sitio:
+   la lista está en `scripts/lugares_conocidos.json` (coordenadas de Wikidata), con los nombres
+   que identifican cada uno y se puede ampliar a mano.
 3. `.github/workflows/actualizar.yml` lo ejecuta cada día a las 9:00 (10:00 en verano) y publica `web/` en GitHub Pages.
 
 La primera ejecución carga los últimos 45 días y puede tardar bastante. Las siguientes solo

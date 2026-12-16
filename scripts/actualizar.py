@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import autonomicos
+import conocidos
 import boe
 import direcciones
 import madrid
@@ -235,7 +236,8 @@ def recolocar(registros, geo):
 
     cambiados = 0
     for registro in registros.values():
-        if registro["tipo"] in ("madrid", "autonomico") or registro.get("precision") in EXACTAS:
+        if (registro["tipo"] in ("madrid", "autonomico") or registro.get("precision") in EXACTAS
+                or (registro.get("precision") or "").startswith(conocidos.ETIQUETA)):
             continue  # Madrid se rehace entero en cada lectura; los boletines, con su comunidad
         titulo = registro["titulo"]
         if registro["tipo"] == "boe":
@@ -546,6 +548,9 @@ def main():
     CACHE.mkdir(exist_ok=True)
     CACHE_DIRECCIONES.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
     print("Direcciones exactas:", resumen)
+    # Al final, para que ni el municipio ni la sede del organismo los saquen de su sitio
+    print("En un lugar conocido (estación, aeropuerto, puerto):",
+          conocidos.Conocidos().fijar(lista), flush=True)
     lista.sort(key=lambda r: fecha(r["actualizado"]), reverse=True)
 
     criterios = VERSION_CRITERIOS if args.historico else meta.get("criterios")

@@ -1,0 +1,1518 @@
+{
+ "_fuente": "Coordenadas de Wikidata (CC0) y Wikipedia; nombres que los identifican revisados a mano.",
+ "lugares": [
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Madrid-Chamartín",
+   "lat": 40.47222,
+   "lon": -3.68222,
+   "nombres": [
+    "madrid chamartin clara campoamor",
+    "chamartin clara campoamor",
+    "madrid chamartin",
+    "chamartin"
+   ],
+   "solos": [
+    "madrid chamartin clara campoamor",
+    "madrid chamartin"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Madrid-Puerta de Atocha",
+   "lat": 40.40581,
+   "lon": -3.68969,
+   "nombres": [
+    "madrid puerta de atocha almudena grandes",
+    "puerta de atocha almudena grandes",
+    "atocha almudena grandes",
+    "madrid atocha cercanias",
+    "atocha cercanias",
+    "madrid puerta de atocha",
+    "puerta de atocha",
+    "madrid atocha",
+    "atocha"
+   ],
+   "solos": [
+    "madrid puerta de atocha",
+    "puerta de atocha"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Madrid-Príncipe Pío",
+   "lat": 40.4214,
+   "lon": -3.71889,
+   "nombres": [
+    "madrid principe pio",
+    "principe pio"
+   ],
+   "solos": [
+    "madrid principe pio"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Nuevos Ministerios",
+   "lat": 40.44628,
+   "lon": -3.69181,
+   "nombres": [
+    "nuevos ministerios"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Barcelona Sants",
+   "lat": 41.37889,
+   "lon": 2.14,
+   "nombres": [
+    "barcelona sants",
+    "sants"
+   ],
+   "solos": [
+    "barcelona sants"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Barcelona-La Sagrera",
+   "lat": 41.42167,
+   "lon": 2.19361,
+   "nombres": [
+    "barcelona la sagrera",
+    "la sagrera",
+    "sagrera"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Francia (Barcelona)",
+   "lat": 41.384,
+   "lon": 2.186,
+   "nombres": [
+    "francia de barcelona",
+    "franca de barcelona",
+    "barcelona estacion de francia",
+    "barcelona franca",
+    "francia",
+    "franca"
+   ],
+   "requiere": [
+    "barcelona"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Bilbao-Abando",
+   "lat": 43.26051,
+   "lon": -2.92765,
+   "nombres": [
+    "bilbao abando",
+    "abando"
+   ],
+   "solos": [
+    "bilbao abando"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Valencia-Joaquín Sorolla",
+   "lat": 39.4605,
+   "lon": -0.38231,
+   "nombres": [
+    "valencia joaquin sorolla",
+    "joaquin sorolla"
+   ],
+   "solos": [
+    "valencia joaquin sorolla"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación del Norte (Valencia)",
+   "lat": 39.46699,
+   "lon": -0.37712,
+   "nombres": [
+    "norte de valencia",
+    "nord de valencia",
+    "valencia nord",
+    "valencia estacion del norte",
+    "norte",
+    "nord"
+   ],
+   "requiere": [
+    "valencia"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Sevilla-Santa Justa",
+   "lat": 37.39247,
+   "lon": -5.97481,
+   "nombres": [
+    "sevilla santa justa",
+    "santa justa"
+   ],
+   "solos": [
+    "sevilla santa justa"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Málaga-María Zambrano",
+   "lat": 36.71167,
+   "lon": -4.43194,
+   "nombres": [
+    "malaga maria zambrano",
+    "maria zambrano"
+   ],
+   "solos": [
+    "malaga maria zambrano"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Zaragoza-Delicias",
+   "lat": 41.65866,
+   "lon": -0.9112,
+   "nombres": [
+    "delicias de zaragoza",
+    "zaragoza delicias",
+    "delicias"
+   ],
+   "requiere": [
+    "zaragoza"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Valladolid-Campo Grande",
+   "lat": 41.64204,
+   "lon": -4.72694,
+   "nombres": [
+    "campo grande de valladolid",
+    "valladolid campo grande",
+    "campo grande"
+   ],
+   "requiere": [
+    "valladolid"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Camp de Tarragona",
+   "lat": 41.19217,
+   "lon": 1.27357,
+   "nombres": [
+    "camp de tarragona"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Lleida Pirineus",
+   "lat": 41.62083,
+   "lon": 0.63278,
+   "nombres": [
+    "lleida pirineus",
+    "lerida pirineus",
+    "pirineus"
+   ],
+   "solos": [
+    "lleida pirineus"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Vigo-Urzáiz",
+   "lat": 42.23426,
+   "lon": -8.71361,
+   "nombres": [
+    "vigo urzaiz",
+    "urzaiz"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Vigo-Guixar",
+   "lat": 42.23922,
+   "lon": -8.71207,
+   "nombres": [
+    "vigo guixar",
+    "guixar"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Segovia-Guiomar",
+   "lat": 40.9101,
+   "lon": -4.09492,
+   "nombres": [
+    "segovia guiomar",
+    "guiomar"
+   ],
+   "solos": [
+    "segovia guiomar"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Cuenca-Fernando Zóbel",
+   "lat": 40.03547,
+   "lon": -2.14609,
+   "nombres": [
+    "cuenca fernando zobel",
+    "fernando zobel"
+   ],
+   "solos": [
+    "cuenca fernando zobel"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Albacete-Los Llanos",
+   "lat": 38.99981,
+   "lon": -1.84839,
+   "nombres": [
+    "albacete los llanos",
+    "albacete"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Burgos-Rosa Manzano",
+   "lat": 42.37121,
+   "lon": -3.66635,
+   "nombres": [
+    "burgos rosa manzano",
+    "burgos rosa de lima",
+    "rosa manzano",
+    "rosa de lima",
+    "burgos"
+   ],
+   "solos": [
+    "burgos rosa manzano"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de A Coruña-San Cristóbal",
+   "lat": 43.3526,
+   "lon": -8.40977,
+   "nombres": [
+    "san cristobal de a coruna",
+    "san cristobal de la coruna",
+    "a coruna san cristobal",
+    "la coruna san cristobal",
+    "san cristobal"
+   ],
+   "requiere": [
+    "coruna"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Alicante-Terminal",
+   "lat": 38.34444,
+   "lon": -0.49497,
+   "nombres": [
+    "alicante terminal",
+    "alicante"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Córdoba-Julio Anguita",
+   "lat": 37.88848,
+   "lon": -4.78958,
+   "nombres": [
+    "cordoba julio anguita",
+    "cordoba"
+   ],
+   "solos": [
+    "cordoba julio anguita"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Murcia del Carmen",
+   "lat": 37.97481,
+   "lon": -1.13153,
+   "nombres": [
+    "murcia del carmen",
+    "murcia"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Granada",
+   "lat": 37.18401,
+   "lon": -3.60915,
+   "nombres": [
+    "granada"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Santiago de Compostela",
+   "lat": 42.87078,
+   "lon": -8.54472,
+   "nombres": [
+    "santiago de compostela"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Ourense",
+   "lat": 42.35037,
+   "lon": -7.87257,
+   "nombres": [
+    "ourense empalme",
+    "ourense",
+    "orense"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de León",
+   "lat": 42.5951,
+   "lon": -5.58204,
+   "nombres": [
+    "leon"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Oviedo",
+   "lat": 43.3663,
+   "lon": -5.85497,
+   "nombres": [
+    "oviedo"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Donostia/San Sebastián",
+   "lat": 43.31774,
+   "lon": -1.97674,
+   "nombres": [
+    "donostia san sebastian",
+    "san sebastian",
+    "donostia"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Pamplona",
+   "lat": 42.82499,
+   "lon": -1.66148,
+   "nombres": [
+    "pamplona",
+    "iruna"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Logroño",
+   "lat": 42.45778,
+   "lon": -2.44083,
+   "nombres": [
+    "logrono"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Vitoria",
+   "lat": 42.84153,
+   "lon": -2.67261,
+   "nombres": [
+    "vitoria gasteiz",
+    "vitoria"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Toledo",
+   "lat": 39.8624,
+   "lon": -4.01125,
+   "nombres": [
+    "toledo"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Antequera-Santa Ana",
+   "lat": 37.07036,
+   "lon": -4.71914,
+   "nombres": [
+    "antequera santa ana"
+   ],
+   "solos": [
+    "antequera santa ana"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Puente Genil-Herrera",
+   "lat": 37.3597,
+   "lon": -4.8221,
+   "nombres": [
+    "puente genil herrera"
+   ],
+   "solos": [
+    "puente genil herrera"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Castelló de la Plana",
+   "lat": 39.98833,
+   "lon": -0.0525,
+   "nombres": [
+    "castello de la plana",
+    "castellon de la plana",
+    "castellon",
+    "castello"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Gijón",
+   "lat": 43.53775,
+   "lon": -5.67567,
+   "nombres": [
+    "gijon"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Cádiz",
+   "lat": 36.52889,
+   "lon": -6.28806,
+   "nombres": [
+    "cadiz"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Huelva",
+   "lat": 37.25244,
+   "lon": -6.94486,
+   "nombres": [
+    "huelva"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación Intermodal de Almería",
+   "lat": 36.83521,
+   "lon": -2.45519,
+   "nombres": [
+    "almeria"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Badajoz",
+   "lat": 38.89064,
+   "lon": -6.98178,
+   "nombres": [
+    "badajoz"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Cáceres",
+   "lat": 39.46028,
+   "lon": -6.38556,
+   "nombres": [
+    "caceres"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Mérida",
+   "lat": 38.92139,
+   "lon": -6.34314,
+   "nombres": [
+    "merida"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Salamanca",
+   "lat": 40.9721,
+   "lon": -5.64853,
+   "nombres": [
+    "salamanca"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Zamora",
+   "lat": 41.51592,
+   "lon": -5.73978,
+   "nombres": [
+    "zamora"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Palencia",
+   "lat": 42.0157,
+   "lon": -4.53391,
+   "nombres": [
+    "palencia"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Ávila",
+   "lat": 40.65721,
+   "lon": -4.68333,
+   "nombres": [
+    "avila"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Huesca",
+   "lat": 42.1333,
+   "lon": -0.4095,
+   "nombres": [
+    "huesca"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Teruel",
+   "lat": 40.34106,
+   "lon": -1.11022,
+   "nombres": [
+    "teruel"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Jaén",
+   "lat": 37.78009,
+   "lon": -3.79098,
+   "nombres": [
+    "jaen"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Ciudad Real",
+   "lat": 38.9853,
+   "lon": -3.9135,
+   "nombres": [
+    "ciudad real"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Puertollano",
+   "lat": 38.6914,
+   "lon": -4.11168,
+   "nombres": [
+    "puertollano"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Guadalajara-Yebes",
+   "lat": 40.5875,
+   "lon": -3.125,
+   "nombres": [
+    "guadalajara yebes"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Soria",
+   "lat": 41.75525,
+   "lon": -2.47547,
+   "nombres": [
+    "soria"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Lugo",
+   "lat": 43.01508,
+   "lon": -7.55214,
+   "nombres": [
+    "lugo"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Pontevedra",
+   "lat": 42.42158,
+   "lon": -8.63597,
+   "nombres": [
+    "pontevedra"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Santander",
+   "lat": 43.4591,
+   "lon": -3.81135,
+   "nombres": [
+    "santander"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Irún",
+   "lat": 43.33948,
+   "lon": -1.80124,
+   "nombres": [
+    "irun"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Reus",
+   "lat": 41.1605,
+   "lon": 1.10015,
+   "nombres": [
+    "reus"
+   ]
+  },
+  {
+   "tipo": "estacion",
+   "nombre": "Estación de Figueres-Vilafant",
+   "lat": 42.26556,
+   "lon": 2.94222,
+   "nombres": [
+    "figueres vilafant",
+    "figueras vilafant",
+    "vilafant"
+   ],
+   "solos": [
+    "figueres vilafant"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto Adolfo Suárez Madrid-Barajas",
+   "lat": 40.47222,
+   "lon": -3.56083,
+   "nombres": [
+    "adolfo suarez madrid barajas",
+    "madrid barajas",
+    "barajas",
+    "madrid"
+   ],
+   "solos": [
+    "adolfo suarez madrid barajas",
+    "madrid barajas"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto Josep Tarradellas Barcelona-El Prat",
+   "lat": 41.29694,
+   "lon": 2.07833,
+   "nombres": [
+    "josep tarradellas barcelona el prat",
+    "barcelona el prat",
+    "el prat",
+    "barcelona"
+   ],
+   "solos": [
+    "josep tarradellas barcelona el prat",
+    "barcelona el prat",
+    "josep tarradellas"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Málaga-Costa del Sol",
+   "lat": 36.675,
+   "lon": -4.49917,
+   "nombres": [
+    "malaga costa del sol",
+    "malaga"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Palma de Mallorca",
+   "lat": 39.55168,
+   "lon": 2.73881,
+   "nombres": [
+    "palma de mallorca",
+    "son sant joan",
+    "palma"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Alicante-Elche Miguel Hernández",
+   "lat": 38.28222,
+   "lon": -0.55806,
+   "nombres": [
+    "alicante elche",
+    "alicante",
+    "elche"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Gran Canaria",
+   "lat": 27.93194,
+   "lon": -15.38667,
+   "nombres": [
+    "gran canaria",
+    "gando"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Tenerife Sur",
+   "lat": 28.04444,
+   "lon": -16.5725,
+   "nombres": [
+    "tenerife sur",
+    "reina sofia"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Tenerife Norte",
+   "lat": 28.48805,
+   "lon": -16.34591,
+   "nombres": [
+    "tenerife norte",
+    "los rodeos"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Valencia",
+   "lat": 39.48944,
+   "lon": -0.48167,
+   "nombres": [
+    "valencia",
+    "manises"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Sevilla",
+   "lat": 37.41806,
+   "lon": -5.89889,
+   "nombres": [
+    "sevilla",
+    "san pablo"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Bilbao",
+   "lat": 43.30111,
+   "lon": -2.91056,
+   "nombres": [
+    "bilbao",
+    "loiu"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Ibiza",
+   "lat": 38.87286,
+   "lon": 1.37312,
+   "nombres": [
+    "ibiza",
+    "eivissa"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Menorca",
+   "lat": 39.8625,
+   "lon": 4.21861,
+   "nombres": [
+    "menorca",
+    "mahon",
+    "mao"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto César Manrique Lanzarote",
+   "lat": 28.94556,
+   "lon": -13.60528,
+   "nombres": [
+    "lanzarote",
+    "cesar manrique"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Fuerteventura",
+   "lat": 28.45278,
+   "lon": -13.86389,
+   "nombres": [
+    "fuerteventura"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Santiago-Rosalía de Castro",
+   "lat": 42.89633,
+   "lon": -8.41515,
+   "nombres": [
+    "santiago de compostela",
+    "santiago",
+    "rosalia de castro",
+    "lavacolla"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de La Coruña",
+   "lat": 43.30194,
+   "lon": -8.37722,
+   "nombres": [
+    "a coruna",
+    "la coruna",
+    "alvedro"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Vigo-Peinador",
+   "lat": 42.22917,
+   "lon": -8.6275,
+   "nombres": [
+    "vigo",
+    "peinador"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Asturias",
+   "lat": 43.56361,
+   "lon": -6.03472,
+   "nombres": [
+    "asturias"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Santander",
+   "lat": 43.42694,
+   "lon": -3.82,
+   "nombres": [
+    "santander",
+    "seve ballesteros"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Zaragoza-Garrapinillos",
+   "lat": 41.66611,
+   "lon": -1.04167,
+   "nombres": [
+    "zaragoza"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Granada",
+   "lat": 37.18861,
+   "lon": -3.77722,
+   "nombres": [
+    "granada"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Almería",
+   "lat": 36.84389,
+   "lon": -2.37,
+   "nombres": [
+    "almeria"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Jerez",
+   "lat": 36.74472,
+   "lon": -6.06,
+   "nombres": [
+    "jerez"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto Internacional de la Región de Murcia",
+   "lat": 37.80364,
+   "lon": -1.12411,
+   "nombres": [
+    "region de murcia",
+    "murcia",
+    "corvera"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Reus",
+   "lat": 41.1475,
+   "lon": 1.16722,
+   "nombres": [
+    "reus"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Gerona",
+   "lat": 41.89808,
+   "lon": 2.766,
+   "nombres": [
+    "girona",
+    "gerona"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de San Sebastián",
+   "lat": 43.35639,
+   "lon": -1.79056,
+   "nombres": [
+    "san sebastian",
+    "hondarribia",
+    "fuenterrabia"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Pamplona",
+   "lat": 42.77,
+   "lon": -1.647,
+   "nombres": [
+    "pamplona",
+    "noain"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Vitoria",
+   "lat": 42.88278,
+   "lon": -2.72444,
+   "nombres": [
+    "vitoria",
+    "foronda"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Valladolid",
+   "lat": 41.70611,
+   "lon": -4.85194,
+   "nombres": [
+    "valladolid",
+    "villanubla"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de León",
+   "lat": 42.58889,
+   "lon": -5.65556,
+   "nombres": [
+    "leon"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Salamanca",
+   "lat": 40.95194,
+   "lon": -5.50194,
+   "nombres": [
+    "salamanca",
+    "matacan"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Burgos",
+   "lat": 42.3575,
+   "lon": -3.61361,
+   "nombres": [
+    "burgos"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Logroño-Agoncillo",
+   "lat": 42.46028,
+   "lon": -2.32028,
+   "nombres": [
+    "logrono",
+    "agoncillo"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Badajoz",
+   "lat": 38.89139,
+   "lon": -6.82139,
+   "nombres": [
+    "badajoz",
+    "talavera la real"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Córdoba",
+   "lat": 37.84201,
+   "lon": -4.84888,
+   "nombres": [
+    "cordoba"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Huesca-Pirineos",
+   "lat": 42.08083,
+   "lon": -0.32333,
+   "nombres": [
+    "huesca"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Castellón-Costa Azahar",
+   "lat": 40.20972,
+   "lon": 0.06972,
+   "nombres": [
+    "castellon"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Ciudad Real",
+   "lat": 38.85639,
+   "lon": -3.97,
+   "nombres": [
+    "ciudad real"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Melilla",
+   "lat": 35.27972,
+   "lon": -2.95639,
+   "nombres": [
+    "melilla"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de La Palma",
+   "lat": 28.62639,
+   "lon": -17.75556,
+   "nombres": [
+    "la palma"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de El Hierro",
+   "lat": 27.81472,
+   "lon": -17.88694,
+   "nombres": [
+    "el hierro"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de La Gomera",
+   "lat": 28.02962,
+   "lon": -17.2146,
+   "nombres": [
+    "la gomera"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Sabadell",
+   "lat": 41.5209,
+   "lon": 2.10503,
+   "nombres": [
+    "sabadell"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Lérida-Alguaire",
+   "lat": 41.72778,
+   "lon": 0.53583,
+   "nombres": [
+    "lleida",
+    "lerida",
+    "alguaire"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeródromo de Teruel",
+   "lat": 40.41194,
+   "lon": -1.2175,
+   "nombres": [
+    "teruel"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Albacete",
+   "lat": 38.94833,
+   "lon": -1.86333,
+   "nombres": [
+    "albacete"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto Madrid-Torrejón",
+   "lat": 40.49667,
+   "lon": -3.44583,
+   "nombres": [
+    "torrejon"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Barcelona",
+   "lat": 41.35,
+   "lon": 2.16667,
+   "nombres": [
+    "barcelona"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Valencia",
+   "lat": 39.4457,
+   "lon": -0.31988,
+   "nombres": [
+    "valencia"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de la Bahía de Algeciras",
+   "lat": 36.13015,
+   "lon": -5.44149,
+   "nombres": [
+    "la bahia de algeciras",
+    "bahia de algeciras",
+    "algeciras"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Tarragona",
+   "lat": 41.10822,
+   "lon": 1.25036,
+   "nombres": [
+    "tarragona"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Huelva",
+   "lat": 37.25944,
+   "lon": -6.96139,
+   "nombres": [
+    "huelva"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Sevilla",
+   "lat": 37.355,
+   "lon": -5.99472,
+   "nombres": [
+    "sevilla"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Cartagena",
+   "lat": 37.58333,
+   "lon": -0.98333,
+   "nombres": [
+    "cartagena"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Santander",
+   "lat": 43.45843,
+   "lon": -3.80712,
+   "nombres": [
+    "santander"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de la Bahía de Cádiz",
+   "lat": 36.5378,
+   "lon": -6.28694,
+   "nombres": [
+    "la bahia de cadiz",
+    "bahia de cadiz",
+    "cadiz"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Gijón (El Musel)",
+   "lat": 43.56278,
+   "lon": -5.68333,
+   "nombres": [
+    "gijon",
+    "el musel"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Las Palmas",
+   "lat": 28.15,
+   "lon": -15.4167,
+   "nombres": [
+    "las palmas",
+    "la luz"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Bilbao",
+   "lat": 43.3524,
+   "lon": -3.0489,
+   "nombres": [
+    "bilbao"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Castellón",
+   "lat": 39.97094,
+   "lon": 0.01742,
+   "nombres": [
+    "castellon",
+    "castello"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Málaga",
+   "lat": 36.71667,
+   "lon": -4.41667,
+   "nombres": [
+    "malaga"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Vigo",
+   "lat": 42.237,
+   "lon": -8.733,
+   "nombres": [
+    "vigo"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de A Coruña",
+   "lat": 43.36447,
+   "lon": -8.39382,
+   "nombres": [
+    "a coruna",
+    "la coruna"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Palma",
+   "lat": 39.55361,
+   "lon": 2.62917,
+   "nombres": [
+    "palma de mallorca",
+    "palma"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Santa Cruz de Tenerife",
+   "lat": 28.46022,
+   "lon": -16.24642,
+   "nombres": [
+    "santa cruz de tenerife"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Almería",
+   "lat": 36.83368,
+   "lon": -2.4669,
+   "nombres": [
+    "almeria"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Alicante",
+   "lat": 38.33694,
+   "lon": -0.48861,
+   "nombres": [
+    "alicante"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Ceuta",
+   "lat": 35.89388,
+   "lon": -5.32112,
+   "nombres": [
+    "ceuta"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Melilla",
+   "lat": 35.292,
+   "lon": -2.93223,
+   "nombres": [
+    "melilla"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Ferrol",
+   "lat": 43.4766,
+   "lon": -8.24008,
+   "nombres": [
+    "ferrol"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Pasaia",
+   "lat": 43.3211,
+   "lon": -1.91557,
+   "nombres": [
+    "pasaia",
+    "pasajes"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Avilés",
+   "lat": 43.58333,
+   "lon": -5.93333,
+   "nombres": [
+    "aviles"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Mahón",
+   "lat": 39.89167,
+   "lon": 4.26667,
+   "nombres": [
+    "mahon",
+    "mao"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Ibiza",
+   "lat": 38.9125,
+   "lon": 1.43528,
+   "nombres": [
+    "ibiza",
+    "eivissa"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Motril",
+   "lat": 36.723,
+   "lon": -3.5218,
+   "nombres": [
+    "motril"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Sagunto",
+   "lat": 39.64888,
+   "lon": -0.21283,
+   "nombres": [
+    "sagunto"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Marín",
+   "lat": 42.40089,
+   "lon": -8.69217,
+   "nombres": [
+    "marin"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Arrecife",
+   "lat": 28.97088,
+   "lon": -13.52951,
+   "nombres": [
+    "arrecife"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Tarifa",
+   "lat": 36.00973,
+   "lon": -5.60603,
+   "nombres": [
+    "tarifa"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Granadilla",
+   "lat": 28.07436,
+   "lon": -16.49186,
+   "nombres": [
+    "granadilla"
+   ]
+  },
+  {
+   "tipo": "puerto",
+   "nombre": "Puerto de Los Cristianos",
+   "lat": 28.04861,
+   "lon": -16.71917,
+   "nombres": [
+    "los cristianos"
+   ]
+  },
+  {
+   "tipo": "aeropuerto",
+   "nombre": "Aeropuerto de Madrid-Cuatro Vientos",
+   "lat": 40.37056,
+   "lon": -3.78528,
+   "nombres": [
+    "madrid cuatro vientos",
+    "cuatro vientos"
+   ]
+  }
+ ]
+}
