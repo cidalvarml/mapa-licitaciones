@@ -39,3 +39,9 @@ button { margin-top: 12px; padding: 7px 12px; border: 1px solid #c3cad6; border-
 #estados .apartado:first-child {
   margin-top: 0;
 }
+.recorrido h3 { margin: 10px 0 4px; font-size: 13px; }
+.recorrido ol { margin: 0; padding-left: 18px; max-height: 220px; overflow-y: auto; }
+.recorrido li { margin: 4px 0; }
+.recorrido li.actual { font-weight: 600; }
+.recorrido .datos { display: block; color: #5b6575; font-size: 11px; }
+.recorrido a { display: inline; margin: 0; }

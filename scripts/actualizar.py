@@ -20,6 +20,7 @@ from pathlib import Path
 import boe
 import direcciones
 import madrid
+import vinculos
 from lugares import (MUNI_AYUNTAMIENTO, MUNI_OBRA, MUNI_TITULO, PROVINCIA_NUTS, SEDE_MUNI,
                      Geocodificador, corregir_coordenadas, distancia_km)
 
@@ -398,12 +399,21 @@ def guardar(fichero, datos):
 
 
 def guardar_datos(lista, cabecera):
-    """Un fichero por año y estado, más un índice. Las tareas de direcciones van aparte."""
+    """Un fichero por año y estado, más un índice y los anuncios de cada proyecto (vinculos.json).
+
+    Las tareas de direcciones van aparte.
+    """
     tareas, grupos = {}, defaultdict(list)
+    del_proyecto = vinculos.agrupar(lista)
+    proyectos = defaultdict(list)
     for registro in lista:
         registro = dict(registro)
         if "_geo" in registro:
             tareas[registro["id"]] = registro.pop("_geo")
+        registro.pop("grupo", None)
+        if registro["id"] in del_proyecto:
+            registro["grupo"] = del_proyecto[registro["id"]]
+            proyectos[registro["grupo"]].append(vinculos.resumen(registro, anio(registro)))
         cerrada = registro["estado"] in ESTADOS_CERRADOS
         grupos[anio(registro), "cerradas" if cerrada else "abiertas"].append(registro)
     DATOS.mkdir(parents=True, exist_ok=True)
@@ -413,7 +423,10 @@ def guardar_datos(lista, cabecera):
     for (cual, clase), registros in sorted(grupos.items()):
         guardar(DATOS / f"{cual}-{clase}.json", {"licitaciones": registros})
         anios.setdefault(cual, {})[clase] = len(registros)
-    guardar(INDICE, {**cabecera, "anios": anios})
+    for anuncios in proyectos.values():
+        anuncios.sort(key=lambda a: a["fecha"])
+    guardar(DATOS / "vinculos.json", proyectos)
+    guardar(INDICE, {**cabecera, "anios": anios, "proyectos": len(proyectos)})
     guardar(TAREAS, tareas)
 
 

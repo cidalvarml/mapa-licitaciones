@@ -144,6 +144,63 @@ for (const campo of ["f_adjudicacion", "f_formalizacion"]) {
 
 const fechaLegible = (f) => f && f.split("-").reverse().join("/");
 
+// Anuncios del mismo proyecto (vinculos.json): estudio, información pública, expropiaciones,
+// licitación de la obra y de sus asistencias. Se piden la primera vez que se abre una ficha
+let proyectos = null;
+const porId = new Map();
+const QUE = { obras: "Obra", tecnicos: "Servicio técnico", boe: "BOE", madrid: "Comunidad de Madrid" };
+
+function recorrido(r, caja) {
+  if (r.grupo == null) return;
+  const bloque = document.createElement("div");
+  bloque.className = "recorrido";
+  caja.appendChild(bloque);
+  if (!proyectos) proyectos = descargar("vinculos.json").catch(() => ({}));
+  proyectos.then((todos) => {
+    const anuncios = todos[r.grupo] || [];
+    if (anuncios.length < 2) return;
+    const cabecera = document.createElement("h3");
+    cabecera.textContent = `Recorrido del proyecto (${anuncios.length} anuncios)`;
+    bloque.appendChild(cabecera);
+    const lista = document.createElement("ol");
+    for (const a of anuncios) {
+      const li = document.createElement("li");
+      const datos = document.createElement("span");
+      datos.className = "datos";
+      datos.textContent = `${fechaLegible(a.fecha)} · ${QUE[a.tipo] || a.tipo} · ` +
+        (ESTADOS[a.estado] ? ESTADOS[a.estado][0] : a.estado);
+      li.appendChild(datos);
+      const corto = a.titulo.length > 140 ? `${a.titulo.slice(0, 140)}…` : a.titulo;
+      const otro = porId.get(a.id);
+      let texto;
+      if (a.id === r.id) {
+        li.className = "actual";
+        texto = document.createElement("span");
+        texto.textContent = `${corto} (esta ficha)`;
+      } else if (otro && otro.marcador && grupo.hasLayer(otro.marcador)) {
+        texto = document.createElement("a"); // en el mapa: se va a su punto
+        texto.href = "#";
+        texto.addEventListener("click", (suceso) => {
+          suceso.preventDefault();
+          grupo.zoomToShowLayer(otro.marcador, () => otro.marcador.openPopup());
+        });
+      } else if (a.url.startsWith("https://")) {
+        texto = document.createElement("a"); // fuera del mapa por los filtros: su web
+        texto.href = a.url;
+        texto.target = "_blank";
+        texto.rel = "noopener";
+      } else {
+        texto = document.createElement("span");
+      }
+      if (!texto.textContent) texto.textContent = corto;
+      li.appendChild(texto);
+      lista.appendChild(li);
+    }
+    bloque.appendChild(lista);
+    if (r.marcador && r.marcador.getPopup()) r.marcador.getPopup().update();
+  });
+}
+
 // Los textos vienen de fuentes externas: se insertan siempre como texto, nunca como HTML
 function ficha(r) {
   const caja = document.createElement("div");
@@ -175,6 +232,7 @@ function ficha(r) {
   if (r.url.startsWith("https://")) enlace(r.url, FUENTE[r.tipo] || "Ver en la plataforma");
   const transportes = buscarEnTransportes(r);
   if (transportes) enlace(transportes, "Buscar en Transportes (participación pública)");
+  recorrido(r, caja);
   return caja;
 }
 
@@ -273,6 +331,7 @@ function pintar() {
 
 function preparar(lista) {
   for (const r of lista) {
+    porId.set(r.id, r);
     r.estadoReal = estadoReal(r);
     r.busqueda = normalizar(`${r.titulo} ${r.organo} ${r.lugar} ${r.expediente}`);
     const titulo = normalizar(r.titulo);

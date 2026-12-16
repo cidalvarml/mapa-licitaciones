@@ -174,7 +174,8 @@ class FicherosPorAnio(unittest.TestCase):
             finally:
                 for r, valor in zip(rutas, antes):
                     setattr(actualizar, r, valor)
-        self.assertEqual(nombres, ["2025-abiertas.json", "2026-cerradas.json", "indice.json"])
+        self.assertEqual(nombres, ["2025-abiertas.json", "2026-cerradas.json", "indice.json",
+                                   "vinculos.json"])
         self.assertEqual(registros["a"]["_geo"], {"c": 1})
         self.assertEqual(meta["historico"], 13)
 
