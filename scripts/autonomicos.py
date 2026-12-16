@@ -76,7 +76,7 @@ def pedir(url):
 
 def arreglar_json(contenido):
     """El BOA deja barras invertidas sueltas en los textos ("C\\ Mayor"): se escapan."""
-    return re.sub(r'\\(?!["\\/bfnrtu])', r"\\\\", contenido)
+    return re.sub(r'\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})', r"\\\\", contenido)
 
 
 def leer_boa(desde, hasta, registros, geo, limite, descargar=pedir):
