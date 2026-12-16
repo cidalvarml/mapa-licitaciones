@@ -21,6 +21,15 @@
     <label>Año de publicación
       <select id="anio"></select>
     </label>
+    <fieldset id="publicacion">
+      <legend>Fecha de publicación</legend>
+      <div class="rango">
+        <input type="date" id="f_publicacion-desde" aria-label="Publicación desde">
+        <input type="date" id="f_publicacion-hasta" aria-label="Publicación hasta">
+      </div>
+      <p class="nota">Licitaciones, anuncios del BOE y expedientes de la Comunidad de Madrid
+        (inicio de la exposición pública).</p>
+    </fieldset>
     <label>Tipo
       <select id="tipo">
         <option value="">Todo</option>
@@ -45,9 +54,10 @@
       </div>
     </fieldset>
     <details>
-      <summary>Fechas de cada fase</summary>
+      <summary>Fechas de las fases de licitación</summary>
       <div id="fechas"></div>
-      <p class="nota">Al filtrar por una fecha solo salen las licitaciones que la tienen publicada.</p>
+      <p class="nota">Al filtrar por una de estas fechas solo salen los proyectos que la tienen
+        publicada; el fin de plazo de la Comunidad de Madrid es el de alegaciones.</p>
     </details>
     <button id="limpiar" type="button">Limpiar filtros</button>
     <p id="resumen" role="status">Cargando…</p>

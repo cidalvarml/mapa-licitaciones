@@ -121,7 +121,9 @@ for (const [codigo, [nombre, color, activo, apartado]] of Object.entries(ESTADOS
   $("estados").appendChild(etiqueta);
 }
 
+// La fecha de publicación, común a todas las fuentes, va aparte y más arriba (index.html)
 for (const [campo, nombre] of Object.entries(FASES)) {
+  if (campo === "f_publicacion") continue;
   const grupoFechas = document.createElement("fieldset");
   grupoFechas.innerHTML = `<legend>${nombre}</legend><div class="rango">
     <input type="date" id="${campo}-desde" aria-label="${nombre} desde">
@@ -246,8 +248,11 @@ function pintar() {
     if (tipo && !esDelTipo(r, tipo)) continue;
     if (minimo != null && !(r.importe >= minimo)) continue;
     if (maximo != null && !(r.importe != null && r.importe <= maximo)) continue;
-    if (!rangos.every(([campo, desde, hasta]) =>
-      r[campo] && (!desde || r[campo] >= desde) && (!hasta || r[campo] <= hasta))) continue;
+    if (!rangos.every(([campo, desde, hasta]) => {
+      // Sin publicación, la del anuncio previo (los proyectos que aún no se han licitado)
+      const valor = campo === "f_publicacion" ? r.f_publicacion || r.f_previo : r[campo];
+      return valor && (!desde || valor >= desde) && (!hasta || valor <= hasta);
+    })) continue;
     if (!palabras.every((p) => r.busqueda.includes(p))) continue;
     cuentas[r.estadoReal] = (cuentas[r.estadoReal] || 0) + 1;
     if (activos.has(r.estadoReal)) visibles.push(r);
@@ -297,7 +302,7 @@ descargar("indice.json")
       if (anio !== anioActual()) $("anio").add(new Option(anio, anio));
     }
     $("anio").add(new Option("Todos los años", "todos"));
-    for (const id of ["buscar", "anio", "tipo", "importe-min", "importe-max", "fechas", "estados"]) {
+    for (const id of ["buscar", "anio", "tipo", "importe-min", "importe-max", "publicacion", "fechas", "estados"]) {
       $(id).addEventListener("input", pintar);
     }
     $("limpiar").addEventListener("click", () => {
