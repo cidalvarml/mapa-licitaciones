@@ -12,6 +12,9 @@ const ESTADOS = {
   IP: ["Información pública", "#db2777", true, "Anuncios del BOE"],
   EX: ["Expropiaciones", "#92400e", false],
   IA: ["Evaluación ambiental", "#0d9488", true],
+  AIP: ["Información pública", "#be185d", true, "Boletines autonómicos (Aragón, Galicia, Extremadura)"],
+  AEX: ["Expropiaciones", "#7c2d12", false],
+  AIA: ["Evaluación ambiental", "#0f766e", true],
   MP: ["Proyectos y obras", "#0891b2", true, "Comunidad de Madrid (exposición pública)"],
   ME: ["Energía: plantas, líneas y subestaciones", "#ca8a04", true],
   MA: ["Evaluación ambiental", "#15803d", true],
@@ -20,7 +23,8 @@ const ESTADOS = {
   MO: ["Ocupación de vías pecuarias", "#a3a3a3", false],
   MR: ["Otros", "#475569", false],
 };
-const FUENTE = { boe: "Ver en el BOE", madrid: "Ver en la Comunidad de Madrid" };
+const FUENTE = { boe: "Ver en el BOE", madrid: "Ver en la Comunidad de Madrid",
+  autonomico: "Ver en el boletín autonómico" };
 
 // Los proyectos del Ministerio de Transportes salen también en su web de participación pública.
 // Esa web no deja leerla a programas, así que se enlaza su buscador con el proyecto ya escrito:
@@ -148,7 +152,8 @@ const fechaLegible = (f) => f && f.split("-").reverse().join("/");
 // licitación de la obra y de sus asistencias. Se piden la primera vez que se abre una ficha
 let proyectos = null;
 const porId = new Map();
-const QUE = { obras: "Obra", tecnicos: "Servicio técnico", boe: "BOE", madrid: "Comunidad de Madrid" };
+const QUE = { obras: "Obra", tecnicos: "Servicio técnico", boe: "BOE", madrid: "Comunidad de Madrid",
+  autonomico: "Boletín autonómico" };
 
 function recorrido(r, caja) {
   if (r.grupo == null) return;
@@ -212,7 +217,7 @@ function ficha(r) {
   };
   linea("", r.titulo, "h2");
   const [nombreEstado, , , ] = ESTADOS[r.estadoReal];
-  const fuente = { boe: "BOE", madrid: "Comunidad de Madrid" }[r.tipo];
+  const fuente = { boe: "BOE", madrid: "Comunidad de Madrid", autonomico: r.boletin }[r.tipo];
   linea(fuente ? "Apartado" : "Estado", fuente ? `${nombreEstado} (${fuente})` : nombreEstado);
   if (r.tipo === "madrid") linea("Alegaciones", r.abierto ? "en plazo" : "plazo finalizado");
   linea("Organismo", r.organo);

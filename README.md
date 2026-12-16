@@ -40,6 +40,23 @@ Transparencia de la Comunidad de Madrid, por apartados: proyectos y obras, energ
 ambiental, urbanismo, expropiaciones, ocupación de vías pecuarias y otros. Las expropiaciones,
 las vías pecuarias y los otros salen desmarcados al abrir el mapa.
 
+## Boletines autonómicos
+
+Información pública, expropiaciones y evaluación ambiental de proyectos con los mismos criterios
+que el BOE:
+
+- **BOA (Aragón)**: datos abiertos por día con el texto completo; se lee el último año y, si el
+  título no da el municipio, se busca en el texto.
+- **DOG (Galicia)** y **DOE (Extremadura)**: solo dan por RSS lo publicado estos días, así que se
+  van acumulando desde que se empezaron a leer.
+
+## Recorrido del proyecto
+
+La ficha de cada anuncio lista los demás del mismo proyecto (estudio, información pública,
+expropiaciones, licitación de la obra y de sus asistencias técnicas). Se agrupan por la clave de
+obra del Ministerio (por ejemplo «33-T-50170», igual en la obra y en su control y vigilancia) o
+por el nombre del proyecto entre comillas de un anuncio cuando aparece entero en una licitación.
+
 ## Filtros del mapa
 
 Los datos se guardan en un fichero por año de publicación y no se borran. El mapa muestra el

@@ -69,7 +69,7 @@ def agrupar(registros):
     licitaciones = [(plano(r.get("titulo", "")), r["id"]) for r in registros
                     if r.get("tipo") in ("obras", "tecnicos")]
     for r in registros:
-        if r.get("tipo") != "boe":
+        if r.get("tipo") not in ("boe", "autonomico"):
             continue
         nombre = nombre_del_proyecto(r.get("titulo", ""))
         if nombre:

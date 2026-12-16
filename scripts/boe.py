@@ -132,7 +132,12 @@ def leer_texto(identificador):
     with urllib.request.urlopen(peticion, timeout=60) as respuesta:
         raiz = ET.fromstring(respuesta.read())
     cuerpo = raiz.find("texto")
-    texto = " ".join(" ".join(cuerpo.itertext()).split()) if cuerpo is not None else ""
+    return analizar_texto(" ".join(cuerpo.itertext()) if cuerpo is not None else "")
+
+
+def analizar_texto(texto):
+    """Lo que interesa de un texto para situarlo: fragmentos que nombran municipios y provincias."""
+    texto = " ".join(texto.split())
     fragmentos = [texto[m.start():m.end() + 250] for m in MARCAS_MUNICIPIO.finditer(texto)]
     provincias = {PROVINCIAS[normalizar(p)] for p in PARENTESIS.findall(texto)
                   if normalizar(p) in PROVINCIAS}
@@ -176,6 +181,22 @@ def municipios_del_texto(leido, geo):
     return citas, primero
 
 
+def punto_del_texto(leido, geo):
+    """(punto, precisión) del municipio del texto, o None.
+
+    Con "término municipal de", el primero que cita; si solo nombra municipios, el más citado.
+    """
+    citas, primero = municipios_del_texto(leido, geo)
+    if not citas:
+        return None
+    varios = f"{len(citas)} municipios"
+    if primero:
+        return citas[primero][1], (TEXTO_TERMINO if len(citas) == 1
+                                   else TEXTO_TERMINO_VARIOS.format(varios))
+    punto = max(citas.values(), key=lambda c: c[0])[1]  # empate: el primero citado
+    return punto, TEXTO_UNO if len(citas) == 1 else TEXTO_VARIOS.format(varios)
+
+
 def precisar_textos(registros, geo, cache, segundos):
     """Sitúa en un municipio los anuncios cuyo título no lo dice, leyendo su texto."""
     fin, fallos, leidos, mejorados, pendientes = time.time() + segundos, 0, 0, 0, 0
@@ -193,16 +214,10 @@ def precisar_textos(registros, geo, cache, segundos):
             except (OSError, ET.ParseError):
                 fallos += 1
                 continue
-        citas, primero = municipios_del_texto(cache[clave], geo)
-        if not citas:
+        elegido = punto_del_texto(cache[clave], geo)
+        if not elegido:
             continue
-        varios = f"{len(citas)} municipios"
-        if primero:  # lo dice expresamente: el primer término municipal
-            punto = citas[primero][1]
-            precision = TEXTO_TERMINO if len(citas) == 1 else TEXTO_TERMINO_VARIOS.format(varios)
-        else:  # solo se nombran: el más citado (empate: el primero)
-            punto = max(citas.values(), key=lambda c: c[0])[1]
-            precision = TEXTO_UNO if len(citas) == 1 else TEXTO_VARIOS.format(varios)
+        punto, precision = elegido
         registro["lat"], registro["lon"] = round(punto[0], 5), round(punto[1], 5)
         registro["precision"] = precision
         mejorados += 1

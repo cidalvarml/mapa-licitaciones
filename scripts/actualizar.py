@@ -17,6 +17,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import autonomicos
 import boe
 import direcciones
 import madrid
@@ -234,8 +235,8 @@ def recolocar(registros, geo):
 
     cambiados = 0
     for registro in registros.values():
-        if registro["tipo"] == "madrid" or registro.get("precision") in EXACTAS:
-            continue  # Madrid se rehace entero en cada lectura
+        if registro["tipo"] in ("madrid", "autonomico") or registro.get("precision") in EXACTAS:
+            continue  # Madrid se rehace entero en cada lectura; los boletines, con su comunidad
         titulo = registro["titulo"]
         if registro["tipo"] == "boe":
             titulo = boe.OFICINA.sub(r"\1", titulo)
@@ -515,6 +516,17 @@ def main():
         print("AVISO: Comunidad de Madrid sin leer:", error, flush=True)
     guardar(FECHAS_MADRID, fechas_madrid)
 
+    # Boletines autonómicos: el BOA desde el último día leído (la primera vez, un año)
+    hasta_boa = meta.get("boa_hasta")
+    try:
+        ultimo_boa, resumen_boletines = autonomicos.leer(
+            registros, geo, datetime.fromisoformat(hasta_boa).date() if hasta_boa else None, hoy,
+            time.time() + minutos(20, 60) * 60)
+        hasta_boa = ultimo_boa.isoformat() if ultimo_boa else hasta_boa
+        print("Boletines autonómicos:", resumen_boletines, "- BOA hasta", hasta_boa, flush=True)
+    except (OSError, ValueError) as error:
+        print("AVISO: boletines autonómicos sin leer:", error, flush=True)
+
     if len(errores) == len(FUENTES):
         print("AVISO: no se pudo leer ninguna fuente de licitaciones:", "; ".join(errores))
 
@@ -540,7 +552,7 @@ def main():
     guardar_datos(lista, {"generado": ahora.isoformat(), "marcas": marcas,
                           "historico": historico, "cargados": sorted(cargados),
                           "criterios": criterios, "boe_hasta": hasta_boe,
-                          "boe_version": boe.VERSION})
+                          "boe_version": boe.VERSION, "boa_hasta": hasta_boa})
     sin_punto = sum(r["lat"] is None for r in lista)
     print(f"{len(lista)} licitaciones guardadas ({sin_punto} sin ubicación)")
     for error in errores:
